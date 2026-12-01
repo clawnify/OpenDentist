@@ -1,0 +1,43 @@
+{
+  "shots": [
+    {
+      "name": "tooth-chart",
+      "caption": "Chart a patient's teeth in FDI numbering: caries, restorations, crowns, endo, implants and missing teeth.",
+      "path": "/patients/1",
+      "steps": [
+        { "click": { "text": "Tooth Chart", "selector": "[role=tab]" } },
+        { "click": { "selector": "[aria-label=\"Tooth 16\"]" } },
+        { "click": { "text": "Crown", "selector": "button" } },
+        { "click": { "selector": "[aria-label=\"Tooth 26\"]" } },
+        { "click": { "text": "FDI numbering" } }
+      ]
+    },
+    {
+      "name": "appointment",
+      "caption": "Open an appointment on the agenda to change its room, practitioner, treatment, times or status.",
+      "steps": [
+        { "click": { "text": "Jamie Rivera", "selector": "button" } }
+      ]
+    },
+    {
+      "name": "reports",
+      "caption": "Practice reports: today's and this week's appointments, outcomes, aged receivables, top treatments and where patients come from.",
+      "steps": [
+        { "click": { "text": "Reports", "selector": "button" } }
+      ]
+    },
+    {
+      "name": "tooth-chart-video",
+      "caption": "Open a patient's tooth chart, mark caries on one molar and a crown on the other.",
+      "alt": "A recording of a patient's record: the cursor opens the Tooth Chart tab, clicks tooth 16 to mark it red for caries, picks the Crown brush, and clicks tooth 26 to mark it purple for a crown.",
+      "video": true,
+      "path": "/patients/1",
+      "steps": [
+        { "click": { "text": "Tooth Chart", "selector": "[role=tab]" }, "seconds": 1.5 },
+        { "click": { "selector": "[aria-label=\"Tooth 16\"]" }, "seconds": 1.8 },
+        { "click": { "text": "Crown", "selector": "button" }, "seconds": 1.2 },
+        { "click": { "selector": "[aria-label=\"Tooth 26\"]" }, "seconds": 3.5 }
+      ]
+    }
+  ]
+}
