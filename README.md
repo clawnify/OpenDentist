@@ -4,6 +4,8 @@
 
 [![Deploy with Clawnify](https://app.clawnify.com/deploy-button.svg)](https://app.clawnify.com/deploy?repo=clawnify/OpenDentist)
 
+Part of the [Clawnify v1 library](https://www.clawnify.com/v1/dental-practice?utm_source=github&utm_medium=readme&utm_campaign=OpenDentist): working internal apps you add to your workspace and adapt to your business.
+
 Open-source dental practice management — an alternative to CareStack and Archy for solo practices, group practices, and DSOs.
 
 > Built on the [Clawnify](https://clawnify.com) template format. Deploy your own copy in minutes, customize freely, own the data.
