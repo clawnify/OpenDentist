@@ -3,7 +3,9 @@ import { Plus, Trash2, FlaskConical, AlertTriangle } from "lucide-react";
 import { api } from "@/api";
 import { useApp } from "@/context";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useConfirm } from "@/components/ui/confirm-dialog";
+import { IconButton } from "@/components/ui/icon-button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -15,16 +17,19 @@ import type { LabCase, LabStatus, Patient } from "@/types";
 const STATUSES: LabStatus[] = ["sent", "in_lab", "received", "seated", "cancelled"];
 const CASE_TYPES = ["Crown", "Bridge", "Inlay/Onlay", "Veneer", "Denture", "Partial", "Aligner", "Night Guard", "Implant Abutment", "Other"];
 
+// Status tones (DESIGN.md → status hues and category families): tint fill,
+// same-hue text. Seated is done, cancelled is quiet.
 const STATUS_STYLE: Record<LabStatus, string> = {
-  sent:      "bg-amber-100 text-amber-800 border-amber-200",
-  in_lab:    "bg-sky-100 text-sky-800 border-sky-200",
-  received:  "bg-emerald-100 text-emerald-800 border-emerald-200",
-  seated:    "bg-violet-100 text-violet-800 border-violet-200",
-  cancelled: "bg-slate-100 text-slate-700 border-slate-200",
+  sent:      "bg-warning-tint text-warning",
+  in_lab:    "bg-info-tint text-info",
+  received:  "bg-success-tint text-success",
+  seated:    "bg-cat-1-tint text-cat-1-text",
+  cancelled: "bg-secondary text-muted-foreground",
 };
 
 export function LabPage({ navigate }: { navigate: (to: string) => void }) {
   const app = useApp();
+  const ask = useConfirm();
   const [cases, setCases] = useState<LabCase[]>([]);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState<LabStatus | "all">("all");
@@ -71,7 +76,11 @@ export function LabPage({ navigate }: { navigate: (to: string) => void }) {
   }
 
   async function remove(id: number) {
-    if (!confirm("Delete this lab case?")) return;
+    const c = cases.find((x) => x.id === id);
+    if (!(await ask({
+      title: c ? `Delete the ${c.case_type.toLowerCase()} case for ${c.first_name} ${c.last_name}?` : "Delete this lab case?",
+      description: "It is removed from the lab list.",
+    }))) return;
     try {
       await api("DELETE", `/api/lab-cases/${id}`);
       setCases((prev) => prev.filter((c) => c.id !== id));
@@ -82,60 +91,76 @@ export function LabPage({ navigate }: { navigate: (to: string) => void }) {
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
-      <div className="flex min-h-10 flex-wrap items-center gap-3 border-b bg-card px-4">
-        <h1 className="flex items-center gap-2 text-sm font-semibold">
-          <FlaskConical className="h-5 w-5" /> Lab cases
-        </h1>
-        <div className="ml-auto flex items-center gap-2">
+      <div className="flex min-h-10 shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 border-b bg-background px-4 py-1 md:py-0">
+        <div className="flex min-w-0 items-baseline gap-2">
+          <h1 className="flex items-center gap-2 self-center text-sm font-semibold">
+            <FlaskConical className="h-4 w-4 text-muted-foreground" /> Lab cases
+          </h1>
+          {!loading && (
+            <span className="tabular text-[0.8125rem] text-muted-foreground">{cases.length}</span>
+          )}
           {overdueCount > 0 && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-semibold text-rose-800">
+            <span className="tabular inline-flex h-5 items-center gap-1 self-center rounded-full bg-destructive-tint px-2 text-[0.8125rem] font-medium text-destructive">
               <AlertTriangle className="h-3 w-3" />
               {overdueCount} overdue
             </span>
           )}
-          <div className="w-44">
-            <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as LabStatus | "all")}>
-              <SelectTrigger className="h-8"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All statuses</SelectItem>
-                {STATUSES.map((s) => <SelectItem key={s} value={s}>{labelFor(s)}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </div>
-          <Button onClick={() => setCreating(true)} size="sm" className="h-8">
-            <Plus className="h-4 w-4" /> New case
+        </div>
+        <div className="ml-auto flex items-center gap-1.5">
+          <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as LabStatus | "all")}>
+            <SelectTrigger aria-label="Filter by status" className="h-7 w-40 shadow-raised"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All statuses</SelectItem>
+              {STATUSES.map((s) => <SelectItem key={s} value={s}>{labelFor(s)}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <Button onClick={() => setCreating(true)}>
+            <Plus /> New case
           </Button>
         </div>
       </div>
 
-      <div className="flex-1 overflow-auto p-4">
-        <Card className="overflow-hidden">
-          <CardContent className="p-0">
+      <div className="flex-1 overflow-auto">
             {loading ? (
-              <p className="py-12 text-center text-sm text-muted-foreground">Loading…</p>
+              <div aria-busy="true" aria-label="Loading" className="space-y-4 px-4 py-4">
+                {[0, 1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-3 w-full max-w-3xl" />)}
+              </div>
             ) : cases.length === 0 ? (
-              <p className="py-12 text-center text-sm text-muted-foreground">No lab cases yet.</p>
+              <div className="flex flex-col items-center gap-3 px-6 py-16 text-center">
+                {statusFilter === "all" ? (
+                  <>
+                    <p className="text-[0.9375rem] font-semibold">No lab cases yet</p>
+                    <p className="text-sm text-muted-foreground">Log a crown, bridge or aligner when it goes to the lab, and track it until it is seated.</p>
+                    <Button variant="outline" onClick={() => setCreating(true)}><Plus /> Log a lab case</Button>
+                  </>
+                ) : (
+                  <>
+                    <p className="text-sm text-muted-foreground">No cases are {labelFor(statusFilter).toLowerCase()}.</p>
+                    <Button variant="outline" onClick={() => setStatusFilter("all")}>Show all statuses</Button>
+                  </>
+                )}
+              </div>
             ) : (
-              <table className="w-full text-sm">
+              <table className="w-full text-[0.8125rem]">
                 <thead>
-                  <tr className="border-b bg-muted/40 text-left text-xs uppercase tracking-wider text-muted-foreground">
-                    <th className="px-3 py-2 font-semibold">Patient</th>
-                    <th className="px-3 py-2 font-semibold">Lab</th>
-                    <th className="px-3 py-2 font-semibold">Case</th>
-                    <th className="px-3 py-2 font-semibold">Tooth</th>
-                    <th className="px-3 py-2 font-semibold">Sent</th>
-                    <th className="px-3 py-2 font-semibold">Due</th>
-                    <th className="px-3 py-2 text-right font-semibold">Fee</th>
-                    <th className="px-3 py-2 font-semibold">Status</th>
-                    <th className="px-3 py-2"></th>
+                  <tr className="border-b text-left text-muted-foreground">
+                    <th className="h-8 px-3 font-medium first:pl-4 last:pr-4">Patient</th>
+                    <th className="h-8 px-3 font-medium first:pl-4 last:pr-4">Lab</th>
+                    <th className="h-8 px-3 font-medium first:pl-4 last:pr-4">Case</th>
+                    <th className="h-8 px-3 font-medium first:pl-4 last:pr-4">Tooth</th>
+                    <th className="h-8 px-3 font-medium first:pl-4 last:pr-4">Sent</th>
+                    <th className="h-8 px-3 font-medium first:pl-4 last:pr-4">Due</th>
+                    <th className="h-8 px-3 font-medium first:pl-4 last:pr-4 text-right">Fee</th>
+                    <th className="h-8 px-3 font-medium first:pl-4 last:pr-4">Status</th>
+                    <th className="h-8 px-3 last:pr-2"></th>
                   </tr>
                 </thead>
                 <tbody>
                   {cases.map((c) => {
                     const overdue = c.due_at && c.due_at < new Date().toISOString() && !c.received_at && c.status !== "cancelled";
                     return (
-                      <tr key={c.id} className="border-b last:border-0">
-                        <td className="px-3 py-2">
+                      <tr key={c.id} className="border-b border-rule hover:bg-secondary">
+                        <td className="h-8 px-3 py-1 first:pl-4 last:pr-2">
                           <button
                             type="button"
                             onClick={() => navigate(`/patients/${c.patient_id}`)}
@@ -144,22 +169,22 @@ export function LabPage({ navigate }: { navigate: (to: string) => void }) {
                             {c.first_name} {c.last_name}
                           </button>
                         </td>
-                        <td className="px-3 py-2">{c.lab_name}</td>
-                        <td className="px-3 py-2">
+                        <td className="h-8 px-3 py-1 first:pl-4 last:pr-2">{c.lab_name}</td>
+                        <td className="h-8 px-3 py-1 first:pl-4 last:pr-2">
                           <button type="button" onClick={() => setEditing(c)} className="text-foreground hover:underline">
                             {c.case_type}
                           </button>
-                          {c.shade && <span className="ml-1 text-xs text-muted-foreground">· {c.shade}</span>}
+                          {c.shade && <span className="ml-1 text-muted-foreground">· {c.shade}</span>}
                         </td>
-                        <td className="px-3 py-2 tabular-nums text-muted-foreground">{c.tooth ?? "—"}</td>
-                        <td className="px-3 py-2 text-muted-foreground">{c.sent_at ? formatDate(c.sent_at) : "—"}</td>
-                        <td className={cn("px-3 py-2", overdue ? "font-semibold text-rose-700" : "text-muted-foreground")}>
+                        <td className="tabular h-8 px-3 py-1 text-muted-foreground">{c.tooth ?? "—"}</td>
+                        <td className="tabular h-8 px-3 py-1 text-muted-foreground">{c.sent_at ? formatDate(c.sent_at) : "—"}</td>
+                        <td className={cn("tabular h-8 px-3 py-1", overdue ? "font-medium text-destructive" : "text-muted-foreground")}>
                           {c.due_at ? formatDate(c.due_at) : "—"}
                         </td>
-                        <td className="px-3 py-2 text-right tabular-nums">${c.fee.toFixed(2)}</td>
-                        <td className="px-3 py-2">
+                        <td className="h-8 px-3 py-1 first:pl-4 last:pr-2 text-right tabular-nums">${c.fee.toFixed(2)}</td>
+                        <td className="h-8 px-3 py-1 first:pl-4 last:pr-2">
                           <Select value={c.status} onValueChange={(v) => setStatus(c.id, v as LabStatus)}>
-                            <SelectTrigger className={cn("h-7 w-[120px] text-xs", STATUS_STYLE[c.status])}>
+                            <SelectTrigger aria-label="Status" className={cn("h-7 w-[120px] text-[0.8125rem] font-medium shadow-none", STATUS_STYLE[c.status])}>
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -167,10 +192,10 @@ export function LabPage({ navigate }: { navigate: (to: string) => void }) {
                             </SelectContent>
                           </Select>
                         </td>
-                        <td className="px-3 py-2 text-right">
-                          <Button size="icon" variant="ghost" onClick={() => remove(c.id)} aria-label="Delete">
-                            <Trash2 className="h-4 w-4 text-muted-foreground" />
-                          </Button>
+                        <td className="h-8 px-3 py-1 first:pl-4 last:pr-2 text-right">
+                          <IconButton label="Delete case" onClick={() => remove(c.id)}>
+                            <Trash2 />
+                          </IconButton>
                         </td>
                       </tr>
                     );
@@ -178,8 +203,6 @@ export function LabPage({ navigate }: { navigate: (to: string) => void }) {
                 </tbody>
               </table>
             )}
-          </CardContent>
-        </Card>
       </div>
 
       <LabCaseDialog
@@ -310,7 +333,7 @@ function LabCaseDialog({
           <DialogTitle>{caseRow ? "Edit lab case" : "New lab case"}</DialogTitle>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-4">
-          <div className="space-y-1.5">
+          <div className="grid gap-1.5">
             <Label>Patient *</Label>
             <div className="relative">
               <Input
@@ -319,13 +342,13 @@ function LabCaseDialog({
                 placeholder="Type a name…"
               />
               {results.length > 0 && !patientId && (
-                <div className="absolute z-10 mt-1 w-full overflow-hidden rounded-md border bg-popover shadow-md">
+                <div className="absolute z-10 mt-1 w-full overflow-hidden rounded-md bg-popover p-1 shadow-float">
                   {results.map((p) => (
                     <button
                       key={p.id}
                       type="button"
                       onClick={() => { setPatientId(p.id); setPatientLabel(`${p.first_name} ${p.last_name}`); setResults([]); }}
-                      className="block w-full px-3 py-2 text-left text-sm hover:bg-accent"
+                      className="block w-full rounded-sm px-2 py-1.5 text-left text-sm hover:bg-accent"
                     >
                       <div className="font-medium">{p.first_name} {p.last_name}</div>
                       <div className="text-xs text-muted-foreground">{p.date_of_birth ?? p.email ?? p.phone ?? "—"}</div>
@@ -378,7 +401,7 @@ function LabCaseDialog({
           </Field>
 
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>Cancel</Button>
+            <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={busy}>Cancel</Button>
             <Button type="submit" disabled={busy}>{busy ? "Saving…" : caseRow ? "Save" : "Create"}</Button>
           </DialogFooter>
         </form>
@@ -389,7 +412,7 @@ function LabCaseDialog({
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="space-y-1.5">
+    <div className="grid gap-1.5">
       <Label>{label}</Label>
       {children}
     </div>

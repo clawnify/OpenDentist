@@ -3,6 +3,9 @@ import { ArrowLeft, Pencil, Trash2 } from "lucide-react";
 import { api } from "@/api";
 import { useApp } from "@/context";
 import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/ui/confirm-dialog";
+import { IconButton } from "@/components/ui/icon-button";
+import { PageSkeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { formatDate } from "@/lib/utils";
@@ -22,6 +25,7 @@ interface Props {
 
 export function PatientPage({ id, navigate }: Props) {
   const app = useApp();
+  const ask = useConfirm();
   const [patient, setPatient] = useState<Patient | null>(null);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(false);
@@ -46,7 +50,10 @@ export function PatientPage({ id, navigate }: Props) {
 
   async function deletePatient() {
     if (!patient) return;
-    if (!confirm(`Delete ${patient.first_name} ${patient.last_name}? This removes all their records.`)) return;
+    if (!(await ask({
+      title: `Delete ${patient.first_name} ${patient.last_name}?`,
+      description: "This removes all their records.",
+    }))) return;
     try {
       await api("DELETE", `/api/patients/${patient.id}`);
       navigate("/patients");
@@ -56,13 +63,13 @@ export function PatientPage({ id, navigate }: Props) {
   }
 
   if (loading) {
-    return <div className="flex flex-1 items-center justify-center text-muted-foreground">Loading…</div>;
+    return <PageSkeleton rows={4} />;
   }
 
   if (!patient) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
-        <p className="text-lg font-medium">Patient not found</p>
+        <p className="text-[0.9375rem] font-semibold">Patient not found</p>
         <Button variant="outline" onClick={() => navigate("/patients")}>Back to patients</Button>
       </div>
     );
@@ -72,23 +79,23 @@ export function PatientPage({ id, navigate }: Props) {
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
-      <div className="flex min-h-10 items-center border-b bg-card px-4">
-        <div className="flex flex-1 flex-wrap items-center gap-3">
-          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => navigate("/patients")} aria-label="Back">
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
+      <div className="flex min-h-10 shrink-0 items-center border-b bg-background py-1.5 pl-2 pr-4 md:py-0">
+        <div className="flex flex-1 flex-wrap items-center gap-x-3 gap-y-1">
+          <IconButton label="Back to patients" onClick={() => navigate("/patients")}>
+            <ArrowLeft />
+          </IconButton>
           <div className="flex flex-1 flex-wrap items-baseline gap-x-3 gap-y-1">
             <h1 className="text-sm font-semibold">
               {patient.first_name} {patient.last_name}
             </h1>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+            <div className="tabular flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.8125rem] text-muted-foreground">
               {patient.date_of_birth && <span>{formatDate(patient.date_of_birth)}</span>}
               {patient.email && <span>{patient.email}</span>}
               {patient.phone && <span>{patient.phone}</span>}
               {alerts.length > 0 && (
                 <div className="flex flex-wrap gap-1">
                   {alerts.map((a) => (
-                    <Badge key={a} variant="outline" className="border-amber-300 bg-amber-50 text-[10px] text-amber-900">
+                    <Badge key={a} variant="warning">
                       {a}
                     </Badge>
                   ))}
@@ -96,20 +103,22 @@ export function PatientPage({ id, navigate }: Props) {
               )}
             </div>
           </div>
-          <Button variant="outline" size="sm" className="h-8" onClick={() => setEditing(true)}>
-            <Pencil className="h-4 w-4" />
-            Edit
-          </Button>
-          <Button variant="ghost" size="sm" onClick={deletePatient} className="h-8 text-destructive hover:bg-destructive/10 hover:text-destructive">
-            <Trash2 className="h-4 w-4" />
-            Delete
-          </Button>
+          <div className="flex items-center gap-1.5">
+            <Button variant="outline" onClick={() => setEditing(true)}>
+              <Pencil />
+              Edit
+            </Button>
+            <Button variant="destructive" onClick={deletePatient}>
+              <Trash2 />
+              Delete
+            </Button>
+          </div>
         </div>
       </div>
 
-      <div className="flex-1 overflow-auto p-4">
-        <Tabs defaultValue="overview">
-          <TabsList>
+      <div className="flex-1 overflow-auto">
+        <Tabs defaultValue="overview" className="mx-auto w-full max-w-[1280px] p-4 md:p-6">
+          <TabsList className="max-w-full justify-start overflow-x-auto overflow-y-hidden [scrollbar-width:none]">
             <TabsTrigger value="overview">Overview</TabsTrigger>
             <TabsTrigger value="insurance">Insurance</TabsTrigger>
             <TabsTrigger value="chart">Tooth Chart</TabsTrigger>

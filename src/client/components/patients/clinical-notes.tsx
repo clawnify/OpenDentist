@@ -3,6 +3,9 @@ import { Plus, Trash2, User } from "lucide-react";
 import { api } from "@/api";
 import { useApp } from "@/context";
 import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/ui/confirm-dialog";
+import { IconButton } from "@/components/ui/icon-button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -11,6 +14,7 @@ import type { ClinicalNote } from "@/types";
 
 export function ClinicalNotes({ patientId }: { patientId: number }) {
   const app = useApp();
+  const ask = useConfirm();
   const [notes, setNotes] = useState<ClinicalNote[]>([]);
   const [loading, setLoading] = useState(true);
   const [body, setBody] = useState("");
@@ -51,7 +55,11 @@ export function ClinicalNotes({ patientId }: { patientId: number }) {
   }
 
   async function remove(id: number) {
-    if (!confirm("Delete this note?")) return;
+    const note = notes.find((n) => n.id === id);
+    if (!(await ask({
+      title: `Delete the note from ${note ? formatDate(note.note_date, { year: "numeric", month: "short", day: "numeric" }) : "this visit"}?`,
+      description: "The note's text is removed from the patient's record.",
+    }))) return;
     try {
       await api("DELETE", `/api/clinical-notes/${id}`);
       setNotes((prev) => prev.filter((n) => n.id !== id));
@@ -89,7 +97,7 @@ export function ClinicalNotes({ patientId }: { patientId: number }) {
                 </Select>
               </div>
               <Button type="submit" disabled={adding || !body.trim()} className="ml-auto">
-                <Plus className="h-4 w-4" />
+                <Plus />
                 Add note
               </Button>
             </div>
@@ -98,36 +106,36 @@ export function ClinicalNotes({ patientId }: { patientId: number }) {
       </Card>
 
       {loading ? (
-        <p className="py-12 text-center text-sm text-muted-foreground">Loading…</p>
+        <div aria-busy="true" aria-label="Loading" className="space-y-3 px-1 py-2">
+          {[0, 1].map((i) => <Skeleton key={i} className="h-3 w-full max-w-xl" />)}
+        </div>
       ) : notes.length === 0 ? (
-        <Card>
-          <CardContent className="py-12 text-center text-sm text-muted-foreground">
-            No clinical notes yet.
-          </CardContent>
-        </Card>
+        <p className="py-10 text-center text-sm text-muted-foreground">
+          No clinical notes yet. Write the first one above.
+        </p>
       ) : (
         <div className="space-y-2">
           {notes.map((n) => (
             <Card key={n.id}>
               <CardContent className="flex gap-3 py-4">
                 <div className="shrink-0">
-                  <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  <div className="tabular text-[0.8125rem] font-medium">
                     {formatDate(n.note_date, { year: "numeric", month: "short", day: "numeric" })}
                   </div>
-                  <div className="mt-1 text-[11px] text-muted-foreground">
+                  <div className="tabular mt-0.5 text-xs text-muted-foreground">
                     {new Date(n.note_date).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                   </div>
                 </div>
                 <div className="flex-1">
-                  <div className="mb-1 flex items-center gap-2 text-xs text-muted-foreground">
+                  <div className="mb-1 flex items-center gap-1.5 text-[0.8125rem] text-muted-foreground">
                     <User className="h-3.5 w-3.5" />
                     {n.practitioner_name || "Unattributed"}
                   </div>
-                  <p className="whitespace-pre-wrap text-sm">{n.body}</p>
+                  <p className="whitespace-pre-wrap text-[0.9375rem]">{n.body}</p>
                 </div>
-                <Button variant="ghost" size="icon" onClick={() => remove(n.id)} aria-label="Delete">
-                  <Trash2 className="h-4 w-4 text-muted-foreground" />
-                </Button>
+                <IconButton label="Delete note" onClick={() => remove(n.id)} className="-mr-2 -mt-1">
+                  <Trash2 />
+                </IconButton>
               </CardContent>
             </Card>
           ))}

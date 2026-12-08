@@ -5,17 +5,29 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-/** Map a color token (e.g. "sky") to a set of Tailwind classes for a card surface. */
+/** A stored colour name (operatories, practitioners, treatment types keep
+ *  "sky", "teal"…) mapped to the nearest category family from DESIGN.md:
+ *  tint (fill) / text / solid (dot, bar), generated at fixed lightness and
+ *  chroma per role so every family reads equally vivid and every text-on-tint
+ *  pair passes contrast. The names stay, so saved rows keep their colour. */
+const family = (n: string) => ({
+  bg: `bg-cat-${n}-tint`,
+  border: `border-cat-${n}-solid`,
+  text: `text-cat-${n}-text`,
+  ring: `ring-cat-${n}-solid`,
+  dot: `bg-cat-${n}-solid`,
+});
+
 export const colorPalette = {
-  sky:     { bg: "bg-sky-100",     border: "border-sky-300",     text: "text-sky-900",     ring: "ring-sky-400",     dot: "bg-sky-500" },
-  emerald: { bg: "bg-emerald-100", border: "border-emerald-300", text: "text-emerald-900", ring: "ring-emerald-400", dot: "bg-emerald-500" },
-  amber:   { bg: "bg-amber-100",   border: "border-amber-300",   text: "text-amber-900",   ring: "ring-amber-400",   dot: "bg-amber-500" },
-  rose:    { bg: "bg-rose-100",    border: "border-rose-300",    text: "text-rose-900",    ring: "ring-rose-400",    dot: "bg-rose-500" },
-  violet:  { bg: "bg-violet-100",  border: "border-violet-300",  text: "text-violet-900",  ring: "ring-violet-400",  dot: "bg-violet-500" },
-  fuchsia: { bg: "bg-fuchsia-100", border: "border-fuchsia-300", text: "text-fuchsia-900", ring: "ring-fuchsia-400", dot: "bg-fuchsia-500" },
-  teal:    { bg: "bg-teal-100",    border: "border-teal-300",    text: "text-teal-900",    ring: "ring-teal-400",    dot: "bg-teal-500" },
-  orange:  { bg: "bg-orange-100",  border: "border-orange-300",  text: "text-orange-900",  ring: "ring-orange-400",  dot: "bg-orange-500" },
-  slate:   { bg: "bg-slate-100",   border: "border-slate-300",   text: "text-slate-900",   ring: "ring-slate-400",   dot: "bg-slate-500" },
+  sky:     family("9"),
+  emerald: family("7"),
+  amber:   family("5"),
+  rose:    family("3"),
+  violet:  family("1"),
+  fuchsia: family("2"),
+  teal:    family("8"),
+  orange:  family("4"),
+  slate:   family("neutral"),
 } as const;
 
 export type ColorToken = keyof typeof colorPalette;

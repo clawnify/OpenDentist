@@ -10,13 +10,17 @@ import type { ToothCondition, ToothConditionRow } from "@/types";
 
 type Brush = ToothCondition | "erase";
 
-const CONDITION_META: Record<ToothCondition, { label: string; fill: string; outline: string; chip: string }> = {
-  caries:      { label: "Caries",       fill: "#fecaca", outline: "#dc2626", chip: "bg-rose-200 text-rose-900" },
-  restoration: { label: "Restoration",  fill: "#fde68a", outline: "#d97706", chip: "bg-amber-200 text-amber-900" },
-  crown:       { label: "Crown",        fill: "#ddd6fe", outline: "#7c3aed", chip: "bg-violet-200 text-violet-900" },
-  endo:        { label: "Endo",         fill: "#fbcfe8", outline: "#db2777", chip: "bg-fuchsia-200 text-fuchsia-900" },
-  implant:     { label: "Implant",      fill: "#99f6e4", outline: "#0d9488", chip: "bg-teal-200 text-teal-900" },
-  missing:     { label: "Missing",      fill: "#cbd5e1", outline: "#64748b", chip: "bg-slate-200 text-slate-700" },
+// Each condition is a category family (DESIGN.md → Colors): the tooth takes
+// its tint as the fill and its solid as the outline, so the chart follows the
+// tokens in light and dark. The chart draws them as SVG colours, hence vars.
+const family = (n: string) => ({ fill: `var(--cat-${n}-tint)`, outline: `var(--cat-${n}-solid)` });
+const CONDITION_META: Record<ToothCondition, { label: string; fill: string; outline: string }> = {
+  caries:      { label: "Caries",      ...family("3") },
+  restoration: { label: "Restoration", ...family("5") },
+  crown:       { label: "Crown",       ...family("1") },
+  endo:        { label: "Endo",        ...family("2") },
+  implant:     { label: "Implant",     ...family("8") },
+  missing:     { label: "Missing",     ...family("neutral") },
 };
 
 const BRUSH_ORDER: ToothCondition[] = ["caries", "restoration", "crown", "endo", "implant", "missing"];
@@ -111,14 +115,14 @@ export function ToothChart({ patientId }: { patientId: number }) {
     <div className="space-y-4">
       <Card>
         <CardHeader>
-          <CardTitle className="flex flex-wrap items-center gap-3">
+          <CardTitle className="flex flex-wrap items-baseline gap-3">
             <span>Tooth chart</span>
-            <span className="ml-auto text-xs font-normal text-muted-foreground">FDI numbering</span>
+            <span className="ml-auto text-[0.8125rem] font-normal text-muted-foreground">FDI numbering</span>
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="mr-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Brush:</span>
+            <span className="section-label mr-1">Brush</span>
             {BRUSH_ORDER.map((c) => (
               <BrushButton
                 key={c}
@@ -135,37 +139,40 @@ export function ToothChart({ patientId }: { patientId: number }) {
               type="button"
               disabled={readOnly}
               onClick={() => setBrush("erase")}
+              aria-pressed={brush === "erase"}
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm font-medium transition-colors",
+                "inline-flex h-7 items-center gap-1.5 rounded-sm pl-1.5 pr-2 text-sm font-medium transition-colors",
                 brush === "erase"
-                  ? "border-foreground/20 bg-foreground/10 text-foreground"
-                  : "border-border bg-background text-muted-foreground hover:bg-accent",
+                  ? "bg-secondary text-foreground shadow-raised"
+                  : "text-muted-foreground hover:bg-accent hover:text-foreground",
                 readOnly && "cursor-not-allowed opacity-50",
               )}
             >
-              <Eraser className="h-3.5 w-3.5" />
+              <Eraser className="h-4 w-4" />
               Erase
             </button>
             <button
               type="button"
               onClick={() => setReadOnly((v) => !v)}
-              className="ml-auto inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-3 py-1.5 text-sm font-medium text-muted-foreground hover:bg-accent"
+              className="ml-auto inline-flex h-7 items-center gap-1.5 rounded-sm bg-card pl-1.5 pr-2 text-sm font-medium text-foreground shadow-raised hover:bg-secondary"
             >
-              {readOnly ? <Lock className="h-3.5 w-3.5" /> : <Unlock className="h-3.5 w-3.5" />}
+              {readOnly ? <Lock className="h-4 w-4" /> : <Unlock className="h-4 w-4" />}
               {readOnly ? "Read-only" : "Editing"}
             </button>
           </div>
 
           {loading ? (
-            <p className="py-12 text-center text-sm text-muted-foreground">Loading…</p>
+            <div aria-busy="true" aria-label="Loading" className="mx-auto aspect-[4/3] w-full max-w-md animate-pulse rounded-md bg-secondary" />
           ) : (
-            <div className="odontogram-host mx-auto w-full max-w-md rounded-md bg-muted/30 p-2">
+            <div className="odontogram-host mx-auto w-full max-w-md rounded-md p-2">
               <Odontogram
                 key={`chart-${tick}-${readOnly ? "ro" : "rw"}`}
                 singleSelect
                 readOnly={readOnly}
                 notation="FDI"
                 showTooltip
+                // Its own blues for an untouched, hovered and selected tooth, as tokens.
+                colors={{ baseBlue: "var(--muted-foreground)", darkBlue: "var(--foreground)", lightBlue: "var(--secondary)" }}
                 teethConditions={teethConditions}
                 onChange={handleChange}
                 styles={{ width: "100%", height: "auto" }}
@@ -200,29 +207,22 @@ function BrushButton({
       type="button"
       disabled={disabled}
       onClick={onClick}
+      aria-pressed={active}
       className={cn(
-        "inline-flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm font-medium transition-colors",
-        active ? "ring-2 ring-offset-1" : "hover:bg-accent",
+        // The chosen brush is a highlight (DESIGN.md → selection), its swatch says which colour it paints.
+        "inline-flex h-7 items-center gap-1.5 rounded-sm px-2 text-sm font-medium transition-colors",
+        active ? "bg-secondary text-foreground shadow-raised" : "text-muted-foreground hover:bg-accent hover:text-foreground",
         disabled && "cursor-not-allowed opacity-50",
       )}
-      style={{
-        borderColor: active ? outline : "var(--border)",
-        background: active ? fill : "var(--background)",
-        color: active ? outline : "var(--foreground)",
-      }}
     >
       <span
-        className="inline-block h-3 w-3 rounded-sm border"
-        style={{ background: fill, borderColor: outline }}
+        aria-hidden
+        className="inline-block h-3 w-3 rounded-xs"
+        style={{ background: fill, boxShadow: `inset 0 0 0 1.5px ${outline}` }}
       />
       {label}
       {count > 0 && (
-        <span
-          className="rounded-full px-1.5 py-0.5 text-[10px] font-bold"
-          style={{ background: outline, color: "white" }}
-        >
-          {count}
-        </span>
+        <span className="tabular text-[0.8125rem] text-muted-foreground">{count}</span>
       )}
     </button>
   );

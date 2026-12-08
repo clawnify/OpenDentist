@@ -4,41 +4,47 @@ import { useApp } from "@/context";
 import { api } from "@/api";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { useConfirm } from "@/components/ui/confirm-dialog";
+import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn, colorClasses, formatDate } from "@/lib/utils";
 import type { AppointmentToMake, Patient, ToMakeSource, WaitingListEntry } from "@/types";
 
 const TO_MAKE_SOURCES: ToMakeSource[] = ["reception", "patient", "system"];
 
-export function AgendaSidePanel() {
-  const [collapsed, setCollapsed] = useState(false);
-
-  if (collapsed) {
+export function AgendaSidePanel({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+  if (!open) {
     return (
-      <button
-        type="button"
-        onClick={() => setCollapsed(false)}
-        className="flex h-full w-8 items-center justify-center border-l bg-card text-muted-foreground transition-colors hover:bg-accent"
-        aria-label="Expand side panel"
-      >
-        <ChevronLeft className="h-4 w-4" />
-      </button>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <button
+            type="button"
+            onClick={() => onOpenChange(true)}
+            className="flex w-8 shrink-0 items-center justify-center self-stretch border-l bg-background text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+            aria-label="Expand side panel"
+          >
+            <ChevronLeft className="h-4 w-4" />
+          </button>
+        </TooltipTrigger>
+        <TooltipContent side="left">Expand side panel</TooltipContent>
+      </Tooltip>
     );
   }
 
   return (
-    <aside className="flex h-full w-80 shrink-0 flex-col border-l bg-card">
-      <div className="flex h-10 shrink-0 items-center justify-between border-b px-3">
+    <aside className="flex min-h-0 w-full shrink-0 flex-col bg-background md:w-80 md:border-l">
+      <div className="flex h-10 shrink-0 items-center justify-between border-b pl-4 pr-2">
         <span className="text-sm font-semibold">Side panel</span>
-        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setCollapsed(true)} aria-label="Collapse side panel">
-          <ChevronRight className="h-4 w-4" />
-        </Button>
+        <IconButton label="Collapse side panel" onClick={() => onOpenChange(false)}>
+          <ChevronRight />
+        </IconButton>
       </div>
-      <Tabs defaultValue="waiting" className="flex flex-1 flex-col">
-        <TabsList className="mx-3 mt-3">
+      <Tabs defaultValue="waiting" className="flex min-h-0 flex-1 flex-col">
+        <TabsList className="mx-4 mt-3">
           <TabsTrigger value="waiting" className="flex-1">
             <ListChecks className="h-3.5 w-3.5" /> Waiting list
           </TabsTrigger>
@@ -46,10 +52,10 @@ export function AgendaSidePanel() {
             <CalendarPlus className="h-3.5 w-3.5" /> To make
           </TabsTrigger>
         </TabsList>
-        <TabsContent value="waiting" className="flex-1 overflow-auto px-3 pb-3">
+        <TabsContent value="waiting" className="flex-1 overflow-auto px-4 pb-4">
           <WaitingListPanel />
         </TabsContent>
-        <TabsContent value="to-make" className="flex-1 overflow-auto px-3 pb-3">
+        <TabsContent value="to-make" className="flex-1 overflow-auto px-4 pb-4">
           <ToMakePanel />
         </TabsContent>
       </Tabs>
@@ -68,15 +74,15 @@ function WaitingListPanel() {
       <div className="text-xs text-muted-foreground">
         Patients ready to be slotted into a sooner opening.
       </div>
-      <Button size="sm" variant="outline" onClick={() => setAdding(true)} className="w-full">
+      <Button variant="outline" onClick={() => setAdding(true)} className="w-full has-[>svg:first-child]:pl-2">
         <Plus className="h-4 w-4" /> Add to waiting list
       </Button>
       {adding && <AddWaitingListForm onClose={() => setAdding(false)} />}
 
       {app.waitingList.length === 0 && !adding ? (
-        <div className="rounded-md border border-dashed py-6 text-center text-xs text-muted-foreground">
+        <p className="py-6 text-center text-sm text-muted-foreground">
           Waiting list is empty.
-        </div>
+        </p>
       ) : (
         <div className="space-y-2">
           {app.waitingList.map((w) => (
@@ -90,9 +96,10 @@ function WaitingListPanel() {
 
 function WaitingListRow({ entry }: { entry: WaitingListEntry }) {
   const app = useApp();
+  const ask = useConfirm();
   const palette = colorClasses(entry.treatment_color || "sky");
   async function remove() {
-    if (!confirm("Remove from waiting list?")) return;
+    if (!(await ask({ title: `Remove ${entry.first_name} ${entry.last_name} from the waiting list?`, confirmLabel: "Remove" }))) return;
     try {
       await api("DELETE", `/api/waiting-list/${entry.id}`);
       await app.refreshSidePanels();
@@ -110,13 +117,13 @@ function WaitingListRow({ entry }: { entry: WaitingListEntry }) {
               <div className="text-xs text-muted-foreground">{formatDate(entry.date_of_birth)}</div>
             )}
           </div>
-          <Button size="icon" variant="ghost" onClick={remove} aria-label="Remove">
-            <Trash2 className="h-3.5 w-3.5 text-muted-foreground" />
-          </Button>
+          <IconButton label="Remove" onClick={remove} className="-mr-1 -mt-1">
+            <Trash2 />
+          </IconButton>
         </div>
         <div className="flex flex-wrap items-center gap-1.5 text-xs">
           {entry.treatment_name && (
-            <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2 py-0.5", palette.bg, palette.text)}>
+            <span className={cn("inline-flex h-5 items-center gap-1.5 rounded-full px-2 text-[0.8125rem] font-medium leading-5", palette.bg, palette.text)}>
               <span className={cn("inline-block h-1.5 w-1.5 rounded-full", palette.dot)} />
               {entry.treatment_name}
             </span>
@@ -190,38 +197,37 @@ function AddWaitingListForm({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <form onSubmit={submit} className="space-y-2 rounded-md border bg-muted/30 p-3">
+    <form onSubmit={submit} className="space-y-3 rounded-md bg-card p-3 shadow-edge">
       <FieldSm label="Patient">
         <div className="relative">
           <Input
             value={patientLabel}
             onChange={(e) => { setPatientLabel(e.target.value); setPatientId(null); }}
             placeholder="Type a name…"
-            className="h-8"
           />
           {results.length > 0 && !patientId && (
-            <div className="absolute z-10 mt-1 w-full overflow-hidden rounded-md border bg-popover shadow-md">
+            <div className="absolute z-10 mt-1 w-full overflow-hidden rounded-md bg-popover p-1 shadow-float">
               {results.map((p) => (
                 <button
                   key={p.id}
                   type="button"
                   onClick={() => { setPatientId(p.id); setPatientLabel(`${p.first_name} ${p.last_name}`); setResults([]); }}
-                  className="block w-full px-3 py-1.5 text-left text-xs hover:bg-accent"
+                  className="block w-full rounded-sm px-2 py-1.5 text-left text-sm hover:bg-accent"
                 >
                   <div className="font-medium">{p.first_name} {p.last_name}</div>
-                  <div className="text-muted-foreground">{p.date_of_birth ?? p.email ?? p.phone ?? "—"}</div>
+                  <div className="text-xs text-muted-foreground">{p.date_of_birth ?? p.email ?? p.phone ?? "—"}</div>
                 </button>
               ))}
             </div>
           )}
           {patientLabel && !patientId && results.length === 0 && (
-            <p className="mt-1 text-[10px] text-muted-foreground">A new patient will be created on save.</p>
+            <p className="mt-1 text-xs text-muted-foreground">A new patient will be created on save.</p>
           )}
         </div>
       </FieldSm>
       <FieldSm label="Treatment">
         <Select value={treatmentTypeId} onValueChange={setTreatmentTypeId}>
-          <SelectTrigger className="h-8"><SelectValue /></SelectTrigger>
+          <SelectTrigger><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="none">— None —</SelectItem>
             {app.treatmentTypes.map((t) => <SelectItem key={t.id} value={t.id.toString()}>{t.code} · {t.name}</SelectItem>)}
@@ -230,7 +236,7 @@ function AddWaitingListForm({ onClose }: { onClose: () => void }) {
       </FieldSm>
       <FieldSm label="Practitioner">
         <Select value={practitionerId} onValueChange={setPractitionerId}>
-          <SelectTrigger className="h-8"><SelectValue /></SelectTrigger>
+          <SelectTrigger><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="none">— Any —</SelectItem>
             {app.practitioners.map((p) => <SelectItem key={p.id} value={p.id.toString()}>{p.name}</SelectItem>)}
@@ -238,14 +244,14 @@ function AddWaitingListForm({ onClose }: { onClose: () => void }) {
         </Select>
       </FieldSm>
       <FieldSm label="Duration (min)">
-        <Input type="number" min="5" value={duration} onChange={(e) => setDuration(e.target.value)} className="h-8" />
+        <Input type="number" min="5" value={duration} onChange={(e) => setDuration(e.target.value)} />
       </FieldSm>
       <FieldSm label="Notes">
-        <Input value={notes} onChange={(e) => setNotes(e.target.value)} className="h-8" />
+        <Input value={notes} onChange={(e) => setNotes(e.target.value)} />
       </FieldSm>
-      <div className="flex gap-2 pt-1">
-        <Button size="sm" type="submit" disabled={busy} className="flex-1">Add</Button>
-        <Button size="sm" type="button" variant="outline" onClick={onClose}>Cancel</Button>
+      <div className="flex justify-end gap-2 pt-1">
+        <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
+        <Button type="submit" disabled={busy}>Add</Button>
       </div>
     </form>
   );
@@ -267,7 +273,7 @@ function ToMakePanel() {
       <div className="text-xs text-muted-foreground">
         Recall and follow-up bookings to schedule.
       </div>
-      <div className="flex gap-1">
+      <div className="flex flex-wrap gap-1">
         <Pill active={filter === "all"} onClick={() => setFilter("all")}>All ({app.appointmentsToMake.length})</Pill>
         {TO_MAKE_SOURCES.map((s) => (
           <Pill key={s} active={filter === s} onClick={() => setFilter(s)}>
@@ -275,15 +281,15 @@ function ToMakePanel() {
           </Pill>
         ))}
       </div>
-      <Button size="sm" variant="outline" onClick={() => setAdding(true)} className="w-full">
+      <Button variant="outline" onClick={() => setAdding(true)} className="w-full has-[>svg:first-child]:pl-2">
         <Plus className="h-4 w-4" /> New entry
       </Button>
       {adding && <AddToMakeForm onClose={() => setAdding(false)} />}
 
       {visible.length === 0 && !adding ? (
-        <div className="rounded-md border border-dashed py-6 text-center text-xs text-muted-foreground">
-          Nothing to schedule.
-        </div>
+        <p className="py-6 text-center text-sm text-muted-foreground">
+          {filter === "all" ? "Nothing to schedule." : `Nothing from ${filter}.`}
+        </p>
       ) : (
         <div className="space-y-2">
           {visible.map((a) => <ToMakeRow key={a.id} entry={a} />)}
@@ -295,9 +301,10 @@ function ToMakePanel() {
 
 function ToMakeRow({ entry }: { entry: AppointmentToMake }) {
   const app = useApp();
+  const ask = useConfirm();
   const palette = colorClasses(entry.treatment_color || "sky");
   async function remove() {
-    if (!confirm("Remove this entry?")) return;
+    if (!(await ask({ title: `Remove ${entry.first_name} ${entry.last_name} from appointments to make?`, confirmLabel: "Remove" }))) return;
     try {
       await api("DELETE", `/api/appointments-to-make/${entry.id}`);
       await app.refreshSidePanels();
@@ -315,13 +322,13 @@ function ToMakeRow({ entry }: { entry: AppointmentToMake }) {
               <div className="text-xs text-muted-foreground">{formatDate(entry.date_of_birth)}</div>
             )}
           </div>
-          <Button size="icon" variant="ghost" onClick={remove} aria-label="Remove">
-            <Trash2 className="h-3.5 w-3.5 text-muted-foreground" />
-          </Button>
+          <IconButton label="Remove" onClick={remove} className="-mr-1 -mt-1">
+            <Trash2 />
+          </IconButton>
         </div>
         <div className="flex flex-wrap items-center gap-1.5 text-xs">
           {entry.treatment_name && (
-            <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2 py-0.5", palette.bg, palette.text)}>
+            <span className={cn("inline-flex h-5 items-center gap-1.5 rounded-full px-2 text-[0.8125rem] font-medium leading-5", palette.bg, palette.text)}>
               <span className={cn("inline-block h-1.5 w-1.5 rounded-full", palette.dot)} />
               {entry.treatment_name}
             </span>
@@ -395,16 +402,16 @@ function AddToMakeForm({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <form onSubmit={submit} className="space-y-2 rounded-md border bg-muted/30 p-3">
+    <form onSubmit={submit} className="space-y-3 rounded-md bg-card p-3 shadow-edge">
       <FieldSm label="Patient">
         <div className="relative">
-          <Input value={patientLabel} onChange={(e) => { setPatientLabel(e.target.value); setPatientId(null); }} placeholder="Type a name…" className="h-8" />
+          <Input value={patientLabel} onChange={(e) => { setPatientLabel(e.target.value); setPatientId(null); }} placeholder="Type a name…" />
           {results.length > 0 && !patientId && (
-            <div className="absolute z-10 mt-1 w-full overflow-hidden rounded-md border bg-popover shadow-md">
+            <div className="absolute z-10 mt-1 w-full overflow-hidden rounded-md bg-popover p-1 shadow-float">
               {results.map((p) => (
-                <button key={p.id} type="button" onClick={() => { setPatientId(p.id); setPatientLabel(`${p.first_name} ${p.last_name}`); setResults([]); }} className="block w-full px-3 py-1.5 text-left text-xs hover:bg-accent">
+                <button key={p.id} type="button" onClick={() => { setPatientId(p.id); setPatientLabel(`${p.first_name} ${p.last_name}`); setResults([]); }} className="block w-full rounded-sm px-2 py-1.5 text-left text-sm hover:bg-accent">
                   <div className="font-medium">{p.first_name} {p.last_name}</div>
-                  <div className="text-muted-foreground">{p.date_of_birth ?? p.email ?? p.phone ?? "—"}</div>
+                  <div className="text-xs text-muted-foreground">{p.date_of_birth ?? p.email ?? p.phone ?? "—"}</div>
                 </button>
               ))}
             </div>
@@ -413,7 +420,7 @@ function AddToMakeForm({ onClose }: { onClose: () => void }) {
       </FieldSm>
       <FieldSm label="Treatment">
         <Select value={treatmentTypeId} onValueChange={setTreatmentTypeId}>
-          <SelectTrigger className="h-8"><SelectValue /></SelectTrigger>
+          <SelectTrigger><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="none">— None —</SelectItem>
             {app.treatmentTypes.map((t) => <SelectItem key={t.id} value={t.id.toString()}>{t.code} · {t.name}</SelectItem>)}
@@ -422,21 +429,21 @@ function AddToMakeForm({ onClose }: { onClose: () => void }) {
       </FieldSm>
       <FieldSm label="Source">
         <Select value={source} onValueChange={(v) => setSource(v as ToMakeSource)}>
-          <SelectTrigger className="h-8"><SelectValue /></SelectTrigger>
+          <SelectTrigger><SelectValue /></SelectTrigger>
           <SelectContent>
             {TO_MAKE_SOURCES.map((s) => <SelectItem key={s} value={s}>{capitalize(s)}</SelectItem>)}
           </SelectContent>
         </Select>
       </FieldSm>
       <FieldSm label="Due after">
-        <Input type="date" value={dueAfter} onChange={(e) => setDueAfter(e.target.value)} className="h-8" />
+        <Input type="date" value={dueAfter} onChange={(e) => setDueAfter(e.target.value)} />
       </FieldSm>
       <FieldSm label="Notes">
-        <Input value={notes} onChange={(e) => setNotes(e.target.value)} className="h-8" />
+        <Input value={notes} onChange={(e) => setNotes(e.target.value)} />
       </FieldSm>
-      <div className="flex gap-2 pt-1">
-        <Button size="sm" type="submit" disabled={busy} className="flex-1">Add</Button>
-        <Button size="sm" type="button" variant="outline" onClick={onClose}>Cancel</Button>
+      <div className="flex justify-end gap-2 pt-1">
+        <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
+        <Button type="submit" disabled={busy}>Add</Button>
       </div>
     </form>
   );
@@ -444,8 +451,8 @@ function AddToMakeForm({ onClose }: { onClose: () => void }) {
 
 function FieldSm({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="space-y-1">
-      <Label className="text-[10px] uppercase tracking-wider text-muted-foreground">{label}</Label>
+    <div className="grid gap-1">
+      <Label className="section-label">{label}</Label>
       {children}
     </div>
   );
@@ -456,9 +463,10 @@ function Pill({ active, onClick, children }: { active: boolean; onClick: () => v
     <button
       type="button"
       onClick={onClick}
+      aria-pressed={active}
       className={cn(
-        "rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider transition-colors",
-        active ? "border-foreground/30 bg-foreground/10 text-foreground" : "border-border text-muted-foreground hover:bg-accent",
+        "tabular inline-flex h-6 items-center rounded-sm px-2 text-[0.8125rem] font-medium transition-colors",
+        active ? "bg-secondary text-foreground" : "text-muted-foreground hover:bg-accent hover:text-foreground",
       )}
     >
       {children}

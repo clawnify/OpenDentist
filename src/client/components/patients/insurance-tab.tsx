@@ -3,6 +3,9 @@ import { Plus, Pencil, Trash2, Shield } from "lucide-react";
 import { api } from "@/api";
 import { useApp } from "@/context";
 import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/ui/confirm-dialog";
+import { IconButton } from "@/components/ui/icon-button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -13,14 +16,16 @@ import { Badge } from "@/components/ui/badge";
 import { cn, formatDate } from "@/lib/utils";
 import type { InsurancePlan, InsuranceRank } from "@/types";
 
+// Each rank is a category family (DESIGN.md → Colors): tint fill, same-hue text.
 const RANK_STYLE: Record<InsuranceRank, string> = {
-  primary:   "bg-emerald-100 text-emerald-800 border-emerald-200",
-  secondary: "bg-sky-100 text-sky-800 border-sky-200",
-  tertiary:  "bg-violet-100 text-violet-800 border-violet-200",
+  primary:   "bg-cat-7-tint text-cat-7-text",
+  secondary: "bg-cat-9-tint text-cat-9-text",
+  tertiary:  "bg-cat-1-tint text-cat-1-text",
 };
 
 export function InsuranceTab({ patientId }: { patientId: number }) {
   const app = useApp();
+  const ask = useConfirm();
   const [plans, setPlans] = useState<InsurancePlan[]>([]);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState<InsurancePlan | null>(null);
@@ -41,7 +46,11 @@ export function InsuranceTab({ patientId }: { patientId: number }) {
   }, [patientId, app]);
 
   async function remove(id: number) {
-    if (!confirm("Delete this insurance plan?")) return;
+    const plan = plans.find((p) => p.id === id);
+    if (!(await ask({
+      title: `Delete the ${plan ? `${plan.rank} plan with ${plan.carrier}` : "insurance plan"}?`,
+      description: "Its deductible and annual maximum tracking go with it.",
+    }))) return;
     try {
       await api("DELETE", `/api/insurance-plans/${id}`);
       setPlans((prev) => prev.filter((p) => p.id !== id));
@@ -57,19 +66,20 @@ export function InsuranceTab({ patientId }: { patientId: number }) {
           <Shield className="h-4 w-4" />
           {plans.length} plan{plans.length === 1 ? "" : "s"} on file
         </div>
-        <Button size="sm" onClick={() => setCreating(true)}>
-          <Plus className="h-4 w-4" /> Add insurance
+        <Button onClick={() => setCreating(true)}>
+          <Plus /> Add insurance
         </Button>
       </div>
 
       {loading ? (
-        <p className="py-12 text-center text-sm text-muted-foreground">Loading…</p>
+        <div aria-busy="true" aria-label="Loading" className="grid gap-3 lg:grid-cols-2">
+          {[0, 1].map((i) => <Skeleton key={i} className="h-40 rounded-md" />)}
+        </div>
       ) : plans.length === 0 ? (
-        <Card>
-          <CardContent className="py-12 text-center text-sm text-muted-foreground">
-            No insurance on file.
-          </CardContent>
-        </Card>
+        <div className="flex flex-col items-center gap-3 py-12 text-center">
+          <p className="text-sm text-muted-foreground">No insurance on file.</p>
+          <Button variant="outline" onClick={() => setCreating(true)}><Plus /> Add the first plan</Button>
+        </div>
       ) : (
         <div className="grid gap-3 lg:grid-cols-2">
           {plans.map((p) => (
@@ -115,26 +125,26 @@ function PlanCard({ plan, onEdit, onRemove }: { plan: InsurancePlan; onEdit: () 
         <div className="flex items-start justify-between gap-2">
           <div>
             <div className="flex items-center gap-2">
-              <Badge variant="outline" className={cn("uppercase", RANK_STYLE[plan.rank])}>{plan.rank}</Badge>
-              <CardTitle className="text-base">{plan.carrier}</CardTitle>
+              <CardTitle>{plan.carrier}</CardTitle>
+              <Badge className={cn("capitalize", RANK_STYLE[plan.rank])}>{plan.rank}</Badge>
             </div>
             {plan.member_id && (
-              <div className="mt-1 text-xs text-muted-foreground">Member ID: <span className="font-mono">{plan.member_id}</span></div>
+              <div className="mt-1 text-[0.8125rem] text-muted-foreground">Member ID <span className="tabular text-foreground">{plan.member_id}</span></div>
             )}
             {plan.group_id && (
-              <div className="text-xs text-muted-foreground">Group: <span className="font-mono">{plan.group_id}</span></div>
+              <div className="text-[0.8125rem] text-muted-foreground">Group <span className="tabular text-foreground">{plan.group_id}</span></div>
             )}
           </div>
-          <div className="flex gap-1">
-            <Button size="icon" variant="ghost" onClick={onEdit} aria-label="Edit"><Pencil className="h-4 w-4" /></Button>
-            <Button size="icon" variant="ghost" onClick={onRemove} aria-label="Delete"><Trash2 className="h-4 w-4 text-muted-foreground" /></Button>
+          <div className="-mr-2 -mt-1 flex gap-0.5">
+            <IconButton label="Edit plan" onClick={onEdit}><Pencil /></IconButton>
+            <IconButton label="Delete plan" onClick={onRemove}><Trash2 /></IconButton>
           </div>
         </div>
       </CardHeader>
       <CardContent className="space-y-3 text-sm">
-        <div className="grid grid-cols-2 gap-3 text-xs">
+        <div className="grid grid-cols-2 gap-3">
           <Detail label="Subscriber">{plan.subscriber_name || "—"}{plan.subscriber_dob && <span className="text-muted-foreground"> · {formatDate(plan.subscriber_dob)}</span>}</Detail>
-          <Detail label="Copay">${plan.copay.toFixed(2)}</Detail>
+          <Detail label="Copay"><span className="tabular">${plan.copay.toFixed(2)}</span></Detail>
           <Detail label="Effective">{plan.effective_date ? formatDate(plan.effective_date) : "—"}</Detail>
           <Detail label="Term">{plan.term_date ? formatDate(plan.term_date) : "—"}</Detail>
         </div>
@@ -166,8 +176,8 @@ function PlanCard({ plan, onEdit, onRemove }: { plan: InsurancePlan; onEdit: () 
 function Detail({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{label}</div>
-      <div className="mt-0.5">{children}</div>
+      <div className="text-[0.8125rem] text-muted-foreground">{label}</div>
+      <div className="tabular mt-0.5">{children}</div>
     </div>
   );
 }
@@ -175,15 +185,16 @@ function Detail({ label, children }: { label: string; children: React.ReactNode 
 function Progress({ label, used, total, remaining, pct }: { label: string; used: number; total: number; remaining: number; pct: number }) {
   return (
     <div>
-      <div className="mb-1 flex items-baseline justify-between text-xs">
+      <div className="mb-1 flex items-baseline justify-between text-[0.8125rem]">
         <span className="font-medium">{label}</span>
-        <span className="tabular-nums text-muted-foreground">${used.toFixed(0)} / ${total.toFixed(0)} · ${remaining.toFixed(0)} left</span>
+        <span className="tabular text-muted-foreground">${used.toFixed(0)} / ${total.toFixed(0)} · ${remaining.toFixed(0)} left</span>
       </div>
-      <div className="h-2 overflow-hidden rounded-full bg-muted">
+      <div className="h-1.5 overflow-hidden rounded-full bg-secondary">
         <div
           className={cn(
             "h-full rounded-full transition-all",
-            pct >= 90 ? "bg-rose-500" : pct >= 60 ? "bg-amber-500" : "bg-emerald-500",
+            // Status hues carry meaning here: nearly used up is danger, past 60% a warning.
+            pct >= 90 ? "bg-destructive-solid" : pct >= 60 ? "bg-warning-solid" : "bg-success-solid",
           )}
           style={{ width: `${Math.min(100, pct)}%` }}
         />
@@ -319,7 +330,7 @@ function PlanDialog({
           </Field>
 
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>Cancel</Button>
+            <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={busy}>Cancel</Button>
             <Button type="submit" disabled={busy}>{busy ? "Saving…" : plan ? "Save" : "Create"}</Button>
           </DialogFooter>
         </form>
@@ -330,7 +341,7 @@ function PlanDialog({
 
 function Field({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) {
   return (
-    <div className={cn("space-y-1.5", className)}>
+    <div className={cn("grid gap-1.5", className)}>
       <Label>{label}</Label>
       {children}
     </div>

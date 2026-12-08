@@ -1,11 +1,13 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   CalendarDays, CalendarRange, TrendingUp, Wallet, AlertTriangle, FlaskConical, Users, ListChecks,
 } from "lucide-react";
 import { api } from "@/api";
 import { useApp } from "@/context";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { cn } from "@/lib/utils";
+import { Skeleton } from "@/components/ui/skeleton";
+import { cn, colorClasses } from "@/lib/utils";
 import type { ReportsSummary } from "@/types";
 
 export function ReportsPage() {
@@ -13,24 +15,49 @@ export function ReportsPage() {
   const [data, setData] = useState<ReportsSummary | null>(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    (async () => {
-      try {
-        setLoading(true);
-        const res = await api<ReportsSummary>("GET", "/api/reports/summary");
-        setData(res);
-      } catch (err) {
-        app.setError((err as Error).message);
-      } finally {
-        setLoading(false);
-      }
-    })();
+  const load = useCallback(async () => {
+    try {
+      setLoading(true);
+      const res = await api<ReportsSummary>("GET", "/api/reports/summary");
+      setData(res);
+    } catch (err) {
+      app.setError((err as Error).message);
+    } finally {
+      setLoading(false);
+    }
   }, [app]);
+
+  useEffect(() => { void load(); }, [load]);
+
+  const toolbar = (
+    <div className="flex min-h-10 shrink-0 items-center border-b bg-background px-4">
+      <div className="flex min-w-0 items-baseline gap-2">
+        <h1 className="text-sm font-semibold">Reports</h1>
+        <p className="truncate text-[0.8125rem] text-muted-foreground">Practice KPIs · month-to-date</p>
+      </div>
+    </div>
+  );
 
   if (loading || !data) {
     return (
-      <div className="flex flex-1 items-center justify-center text-muted-foreground">
-        {loading ? "Loading…" : "No data"}
+      <div className="flex flex-1 flex-col overflow-hidden">
+        {toolbar}
+        {loading ? (
+          // Loading is the shape of the answer: four tiles, then the cards.
+          <div aria-busy="true" aria-label="Loading" className="mx-auto w-full max-w-[1280px] space-y-4 p-4 md:p-6">
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[4.5rem] rounded-md" />)}
+            </div>
+            <div className="grid gap-4 lg:grid-cols-2">
+              {[0, 1].map((i) => <Skeleton key={i} className="h-44 rounded-md" />)}
+            </div>
+          </div>
+        ) : (
+          <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
+            <p className="text-sm text-muted-foreground">The reports could not be loaded.</p>
+            <Button variant="outline" onClick={() => void load()}>Try again</Button>
+          </div>
+        )}
       </div>
     );
   }
@@ -47,27 +74,23 @@ export function ReportsPage() {
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
-      <div className="flex h-10 shrink-0 items-center border-b bg-card px-4">
-        <div className="flex items-baseline gap-2">
-          <h1 className="text-sm font-semibold">Reports</h1>
-          <p className="text-xs text-muted-foreground">Practice KPIs · month-to-date</p>
-        </div>
-      </div>
+      {toolbar}
 
-      <div className="flex-1 space-y-4 overflow-auto p-4">
+      <div className="flex-1 overflow-auto">
+      <div className="mx-auto w-full max-w-[1280px] space-y-4 p-4 md:p-6">
         {/* KPI cards */}
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <KpiCard icon={CalendarDays}  label="Today's appointments" value={data.today_appointments.toString()} tone="sky" />
-          <KpiCard icon={CalendarRange} label="This week"             value={data.week_appointments.toString()}  tone="emerald" />
-          <KpiCard icon={TrendingUp}    label="MTD production"        value={`$${data.month_production.toFixed(0)}`} sub={`${data.month_appointments} appts`} tone="violet" />
-          <KpiCard icon={Wallet}        label="MTD collections"       value={`$${data.month_collections.toFixed(0)}`} sub={`${collectionRate}% of production`} tone="amber" />
+          <KpiCard icon={CalendarDays}  label="Today's appointments" value={data.today_appointments.toString()} />
+          <KpiCard icon={CalendarRange} label="This week"             value={data.week_appointments.toString()} />
+          <KpiCard icon={TrendingUp}    label="MTD production"        value={`$${data.month_production.toFixed(0)}`} sub={`${data.month_appointments} appts`} />
+          <KpiCard icon={Wallet}        label="MTD collections"       value={`$${data.month_collections.toFixed(0)}`} sub={`${collectionRate}% of production`} />
         </div>
 
         <div className="grid gap-4 lg:grid-cols-2">
           {/* Completion vs no-show */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Appointment outcomes (MTD)</CardTitle>
+              <CardTitle>Appointment outcomes (MTD)</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
               <Bar label="Completed" count={data.month_completed} total={data.month_appointments || 1} pct={completedRate} tone="emerald" />
@@ -79,12 +102,12 @@ export function ReportsPage() {
           {/* Operational alerts */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Needs attention</CardTitle>
+              <CardTitle>Needs attention</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-2 text-sm">
-              <Alert icon={ListChecks} label="Patients on waiting list" value={data.waiting_list_count} tone={data.waiting_list_count > 0 ? "sky" : "slate"} />
-              <Alert icon={FlaskConical} label="Overdue lab cases" value={data.overdue_lab_cases} tone={data.overdue_lab_cases > 0 ? "rose" : "slate"} />
-              <Alert icon={AlertTriangle} label="No-shows this month" value={data.month_no_shows} tone={data.month_no_shows > 0 ? "amber" : "slate"} />
+            <CardContent className="space-y-1.5">
+              <Alert icon={ListChecks} label="Patients on waiting list" value={data.waiting_list_count} tone={data.waiting_list_count > 0 ? "info" : "quiet"} />
+              <Alert icon={FlaskConical} label="Overdue lab cases" value={data.overdue_lab_cases} tone={data.overdue_lab_cases > 0 ? "danger" : "quiet"} />
+              <Alert icon={AlertTriangle} label="No-shows this month" value={data.month_no_shows} tone={data.month_no_shows > 0 ? "warning" : "quiet"} />
             </CardContent>
           </Card>
         </div>
@@ -92,14 +115,14 @@ export function ReportsPage() {
         {/* Aged receivables */}
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Aged receivables</CardTitle>
-            <p className="text-xs text-muted-foreground">Outstanding balances by days since invoice issue</p>
+            <CardTitle>Aged receivables</CardTitle>
+            <p className="text-[0.8125rem] text-muted-foreground">Outstanding balances by days since invoice issue</p>
           </CardHeader>
           <CardContent className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <ARBucket label="0–30 days"  amount={data.aged_receivables["0-30"]}  tone="emerald" />
-            <ARBucket label="31–60 days" amount={data.aged_receivables["31-60"]} tone="amber" />
-            <ARBucket label="61–90 days" amount={data.aged_receivables["61-90"]} tone="orange" />
-            <ARBucket label="90+ days"   amount={data.aged_receivables["90+"]}   tone="rose" />
+            <ARBucket label="0–30 days"  amount={data.aged_receivables["0-30"]} />
+            <ARBucket label="31–60 days" amount={data.aged_receivables["31-60"]} />
+            <ARBucket label="61–90 days" amount={data.aged_receivables["61-90"]} tone="warning" />
+            <ARBucket label="90+ days"   amount={data.aged_receivables["90+"]}   tone="danger" />
           </CardContent>
         </Card>
 
@@ -107,11 +130,11 @@ export function ReportsPage() {
           {/* By treatment */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Top treatments (MTD)</CardTitle>
+              <CardTitle>Top treatments (MTD)</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2">
               {data.by_treatment.length === 0 ? (
-                <p className="text-sm text-muted-foreground">No appointments this month yet.</p>
+                <p className="py-4 text-sm text-muted-foreground">No appointments this month yet. Booked treatments show here.</p>
               ) : (
                 data.by_treatment.slice(0, 8).map((row, i) => {
                   const max = data.by_treatment[0].n || 1;
@@ -133,13 +156,13 @@ export function ReportsPage() {
           {/* By marketing source */}
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-base">
-                <Users className="h-4 w-4" /> Patients by acquisition source
+              <CardTitle className="flex items-center gap-2">
+                <Users className="h-4 w-4 text-muted-foreground" /> Patients by acquisition source
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-2">
               {data.by_source.length === 0 ? (
-                <p className="text-sm text-muted-foreground">No patients yet.</p>
+                <p className="py-4 text-sm text-muted-foreground">No patients yet. Each patient's source shows here.</p>
               ) : (
                 data.by_source.slice(0, 8).map((row, i) => {
                   const max = data.by_source[0].n || 1;
@@ -159,70 +182,73 @@ export function ReportsPage() {
           </Card>
         </div>
       </div>
+      </div>
     </div>
   );
 }
 
-const TONE: Record<string, { bg: string; border: string; text: string; bar: string; dot: string }> = {
-  sky:     { bg: "bg-sky-50",     border: "border-sky-200",     text: "text-sky-900",     bar: "bg-sky-500",     dot: "bg-sky-500" },
-  emerald: { bg: "bg-emerald-50", border: "border-emerald-200", text: "text-emerald-900", bar: "bg-emerald-500", dot: "bg-emerald-500" },
-  amber:   { bg: "bg-amber-50",   border: "border-amber-200",   text: "text-amber-900",   bar: "bg-amber-500",   dot: "bg-amber-500" },
-  rose:    { bg: "bg-rose-50",    border: "border-rose-200",    text: "text-rose-900",    bar: "bg-rose-500",    dot: "bg-rose-500" },
-  violet:  { bg: "bg-violet-50",  border: "border-violet-200",  text: "text-violet-900",  bar: "bg-violet-500",  dot: "bg-violet-500" },
-  orange:  { bg: "bg-orange-50",  border: "border-orange-200",  text: "text-orange-900",  bar: "bg-orange-500",  dot: "bg-orange-500" },
-  slate:   { bg: "bg-slate-50",   border: "border-slate-200",   text: "text-slate-700",   bar: "bg-slate-400",   dot: "bg-slate-400" },
+// A status tone (DESIGN.md → status hues): a tile or row is tinted only when
+// the number is itself a status; a plain count stays white.
+type Tone = "info" | "warning" | "danger" | "quiet";
+const STATUS_TONE: Record<Tone, { bg: string; text: string }> = {
+  info:    { bg: "bg-info-tint",        text: "text-info" },
+  warning: { bg: "bg-warning-tint",     text: "text-warning" },
+  danger:  { bg: "bg-destructive-tint", text: "text-destructive" },
+  quiet:   { bg: "bg-secondary",        text: "text-muted-foreground" },
 };
 
-function KpiCard({ icon: Icon, label, value, sub, tone }: {
-  icon: typeof CalendarDays; label: string; value: string; sub?: string; tone: keyof typeof TONE;
+/** A stat tile (DESIGN.md signature 6): value first, the label under it, a
+ *  14px icon top-right at half opacity. */
+function KpiCard({ icon: Icon, label, value, sub }: {
+  icon: typeof CalendarDays; label: string; value: string; sub?: string;
 }) {
-  const t = TONE[tone];
   return (
-    <div className={cn("rounded-lg border p-4", t.bg, t.border)}>
-      <div className={cn("flex items-center gap-2 text-xs font-semibold uppercase tracking-wider opacity-80", t.text)}>
-        <Icon className="h-3.5 w-3.5" />
-        {label}
-      </div>
-      <div className={cn("mt-1 text-2xl font-bold tabular-nums", t.text)}>{value}</div>
-      {sub && <div className={cn("text-xs opacity-70", t.text)}>{sub}</div>}
+    <div className="relative rounded-md bg-card px-3 py-2.5 shadow-edge">
+      <Icon aria-hidden className="absolute right-3 top-3 h-3.5 w-3.5 text-muted-foreground opacity-50" />
+      <div className="tabular text-xl font-semibold leading-tight">{value}</div>
+      <div className="mt-1 text-[0.8125rem] text-muted-foreground">{label}</div>
+      <div className="tabular h-4 text-xs text-muted-foreground">{sub}</div>
     </div>
   );
 }
 
-function Bar({ label, count, total, pct, tone }: { label: string; count: number; total: number; pct: number; tone: keyof typeof TONE }) {
-  const t = TONE[tone];
+/** A horizontal bar in a category family: its solid on a sunken track. */
+function Bar({ label, count, total, pct, tone }: { label: string; count: number; total: number; pct: number; tone: "sky" | "emerald" | "rose" | "slate" | "violet" }) {
+  const palette = colorClasses(tone);
   return (
     <div>
-      <div className="mb-1 flex items-baseline justify-between gap-2 text-xs">
+      <div className="mb-1 flex items-baseline justify-between gap-2 text-[0.8125rem]">
         <span className="truncate font-medium">{label}</span>
-        <span className="tabular-nums text-muted-foreground">{count} · {pct}%</span>
+        <span className="tabular text-muted-foreground">{count} · {pct}%</span>
       </div>
-      <div className="h-2 overflow-hidden rounded-full bg-muted">
-        <div className={cn("h-full rounded-full", t.bar)} style={{ width: `${Math.min(100, (count / Math.max(total, 1)) * 100)}%` }} />
+      <div className="h-1.5 overflow-hidden rounded-full bg-secondary">
+        <div className={cn("h-full rounded-full", palette.dot)} style={{ width: `${Math.min(100, (count / Math.max(total, 1)) * 100)}%` }} />
       </div>
     </div>
   );
 }
 
-function Alert({ icon: Icon, label, value, tone }: { icon: typeof ListChecks; label: string; value: number; tone: keyof typeof TONE }) {
-  const t = TONE[tone];
+function Alert({ icon: Icon, label, value, tone }: { icon: typeof ListChecks; label: string; value: number; tone: Tone }) {
+  const t = STATUS_TONE[tone];
   return (
-    <div className={cn("flex items-center justify-between rounded-md border px-3 py-2", t.bg, t.border)}>
-      <span className={cn("flex items-center gap-2 text-sm font-medium", t.text)}>
+    <div className={cn("flex h-9 items-center justify-between rounded-sm px-3", t.bg)}>
+      <span className={cn("flex items-center gap-2 text-sm font-medium", tone === "quiet" ? "text-foreground" : t.text)}>
         <Icon className="h-4 w-4" />
         {label}
       </span>
-      <span className={cn("tabular-nums text-lg font-bold", t.text)}>{value}</span>
+      <span className={cn("tabular text-[0.9375rem] font-semibold", tone === "quiet" ? "text-muted-foreground" : t.text)}>{value}</span>
     </div>
   );
 }
 
-function ARBucket({ label, amount, tone }: { label: string; amount: number; tone: keyof typeof TONE }) {
-  const t = TONE[tone];
+/** An aged-receivables tile: white while empty or young, tinted once an
+ *  old balance is itself a warning. */
+function ARBucket({ label, amount, tone }: { label: string; amount: number; tone?: "warning" | "danger" }) {
+  const t = tone && amount > 0 ? STATUS_TONE[tone] : null;
   return (
-    <div className={cn("rounded-lg border p-3", t.bg, t.border)}>
-      <div className={cn("text-xs font-semibold uppercase tracking-wider opacity-80", t.text)}>{label}</div>
-      <div className={cn("mt-1 text-xl font-bold tabular-nums", t.text)}>${amount.toFixed(0)}</div>
+    <div className={cn("rounded-md px-3 py-2.5", t ? t.bg : "bg-card shadow-edge")}>
+      <div className={cn("tabular text-xl font-semibold leading-tight", t?.text)}>${amount.toFixed(0)}</div>
+      <div className="mt-1 text-[0.8125rem] text-muted-foreground">{label}</div>
     </div>
   );
 }

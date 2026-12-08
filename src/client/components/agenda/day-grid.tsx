@@ -72,16 +72,16 @@ export function DayGrid({ date, operatories, appointments, onSlotClick, onAppoin
   }
 
   return (
-    <div className="relative flex-1 overflow-auto bg-white">
+    <div className="relative flex-1 overflow-auto bg-background">
       <div className="flex min-w-fit">
         {/* Hour gutter */}
-        <div className="sticky left-0 z-20 w-16 shrink-0 bg-white">
-          <div className="sticky top-0 z-10 border-b border-border/50 bg-white" style={{ height: HEADER_H }} />
+        <div className="sticky left-0 z-20 w-16 shrink-0 bg-background">
+          <div className="sticky top-0 z-10 border-b border-border/50 bg-background" style={{ height: HEADER_H }} />
           <div className="relative" style={{ height: totalHeight }}>
             {hourLabels.map(({ hour, topPx }) => (
               <div
                 key={hour}
-                className="absolute right-3 text-[11px] font-medium uppercase tracking-wider text-muted-foreground/70"
+                className="tabular absolute right-3 whitespace-nowrap text-xs text-muted-foreground"
                 style={{ top: topPx + 4 }}
               >
                 {hourLabel(hour)}
@@ -98,16 +98,16 @@ export function DayGrid({ date, operatories, appointments, onSlotClick, onAppoin
           return (
             <div
               key={op.id}
-              className={cn("flex w-56 shrink-0 flex-col bg-white", !isFirst && "border-l border-border/50")}
+              className={cn("flex w-56 shrink-0 flex-col bg-background", !isFirst && "border-l border-border/50")}
             >
               {/* Header */}
               <div
-                className="sticky top-0 z-10 flex flex-col justify-center border-b border-border/50 bg-white px-4"
+                className="sticky top-0 z-10 flex flex-col justify-center border-b border-border/50 bg-background px-4"
                 style={{ height: HEADER_H }}
               >
                 <div className="flex items-center gap-2">
                   <span className={cn("inline-block h-2 w-2 rounded-full", palette.dot)} />
-                  <span className="truncate text-sm font-semibold text-muted-foreground">
+                  <span className="truncate text-[0.8125rem] font-medium text-foreground">
                     {op.name}
                   </span>
                 </div>
@@ -173,9 +173,9 @@ export function DayGrid({ date, operatories, appointments, onSlotClick, onAppoin
                     className="pointer-events-none absolute inset-x-0 z-30"
                     style={{ top: nowTop }}
                   >
-                    <div className="relative h-px bg-rose-500/90">
+                    <div className="relative h-px bg-destructive-solid">
                       {isFirst && (
-                        <span className="absolute -left-1 -top-[3px] h-[7px] w-[7px] rounded-full bg-rose-500" />
+                        <span className="absolute -left-1 -top-[3px] h-[7px] w-[7px] rounded-full bg-destructive-solid" />
                       )}
                     </div>
                   </div>
@@ -187,8 +187,8 @@ export function DayGrid({ date, operatories, appointments, onSlotClick, onAppoin
 
         {/* Filler column — fills any remaining horizontal space when there are
             few operatories so the right side reads as the same canvas. */}
-        <div className="flex min-w-0 flex-1 flex-col border-l border-border/50 bg-white">
-          <div className="sticky top-0 z-10 border-b border-border/50 bg-white" style={{ height: HEADER_H }} />
+        <div className="flex min-w-0 flex-1 flex-col border-l border-border/50 bg-background">
+          <div className="sticky top-0 z-10 border-b border-border/50 bg-background" style={{ height: HEADER_H }} />
           <div className="relative" style={{ height: totalHeight }}>
             {hourLabels.map(({ hour, topPx }) => (
               <div

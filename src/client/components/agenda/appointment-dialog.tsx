@@ -4,6 +4,7 @@ import { useApp } from "@/context";
 import { api } from "@/api";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -33,6 +34,7 @@ const KINDS: AppointmentKind[] = ["patient", "break", "lunch", "block"];
 
 export function AppointmentDialog({ open, onOpenChange, appointment, date, defaults }: Props) {
   const app = useApp();
+  const ask = useConfirm();
   const [kind, setKind] = useState<AppointmentKind>("patient");
   const [status, setStatus] = useState<AppointmentStatus>("scheduled");
   const [operatoryId, setOperatoryId] = useState<number | null>(null);
@@ -167,7 +169,8 @@ export function AppointmentDialog({ open, onOpenChange, appointment, date, defau
 
   async function handleDelete() {
     if (!appointment) return;
-    if (!confirm("Delete this appointment?")) return;
+    const who = patientLabel.trim();
+    if (!(await ask({ title: who ? `Delete ${who}'s appointment?` : "Delete this block?", description: "It is removed from the agenda." }))) return;
     setSaving(true);
     try {
       await app.deleteAppointment(appointment.id);
@@ -219,7 +222,7 @@ export function AppointmentDialog({ open, onOpenChange, appointment, date, defau
                     placeholder="Type a name…"
                   />
                   {patientResults.length > 0 && !patientId && (
-                    <div className="absolute z-10 mt-1 w-full overflow-hidden rounded-md border bg-popover shadow-md">
+                    <div className="absolute z-10 mt-1 w-full overflow-hidden rounded-md bg-popover p-1 shadow-float">
                       {patientResults.map((p) => (
                         <button
                           key={p.id}
@@ -229,7 +232,7 @@ export function AppointmentDialog({ open, onOpenChange, appointment, date, defau
                             setPatientLabel(`${p.first_name} ${p.last_name}`);
                             setPatientResults([]);
                           }}
-                          className="block w-full px-3 py-2 text-left text-sm hover:bg-accent"
+                          className="block w-full rounded-sm px-2 py-1.5 text-left text-sm hover:bg-accent"
                         >
                           <div className="font-medium">{p.first_name} {p.last_name}</div>
                           <div className="text-xs text-muted-foreground">{p.date_of_birth ?? p.email ?? p.phone ?? "—"}</div>
@@ -298,12 +301,12 @@ export function AppointmentDialog({ open, onOpenChange, appointment, date, defau
 
           <DialogFooter className="items-center">
             {!isCreate && (
-              <Button type="button" variant="ghost" onClick={handleDelete} disabled={saving} className="mr-auto text-destructive hover:bg-destructive/10 hover:text-destructive">
-                <Trash2 className="h-4 w-4" />
+              <Button type="button" variant="destructive" onClick={handleDelete} disabled={saving} className="mr-auto">
+                <Trash2 />
                 Delete
               </Button>
             )}
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>
+            <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={saving}>
               Cancel
             </Button>
             <Button type="submit" disabled={saving}>
@@ -318,7 +321,7 @@ export function AppointmentDialog({ open, onOpenChange, appointment, date, defau
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="space-y-1.5">
+    <div className="grid gap-1.5">
       <Label>{label}</Label>
       {children}
     </div>
