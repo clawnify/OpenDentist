@@ -62,7 +62,7 @@ export function PatientsList({ navigate }: { navigate: (to: string) => void }) {
               onChange={(e) => setQ(e.target.value)}
               placeholder="Search by name, email, phone…"
               aria-label="Search patients"
-              className="pl-8"
+              className="h-7 pl-8"
             />
           </div>
           <Button onClick={() => setDialogOpen(true)}>
