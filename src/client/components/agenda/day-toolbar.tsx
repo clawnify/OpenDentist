@@ -19,9 +19,9 @@ export function DayToolbar({ date, onChange, onCreate }: Props) {
   };
 
   return (
-    <div className="flex items-center gap-3 border-b bg-white px-6 py-4">
-      <div>
-        <h2 className="text-lg font-semibold tracking-tight">
+    <div className="flex h-10 shrink-0 items-center gap-3 border-b bg-white px-4">
+      <div className="flex items-baseline gap-2">
+        <h2 className="text-sm font-semibold">
           {formatDate(date, { month: "long", year: "numeric" })}
         </h2>
         <p className="text-xs text-muted-foreground">
@@ -65,12 +65,12 @@ export function DayToolbar({ date, onChange, onCreate }: Props) {
           type="date"
           value={date}
           onChange={(e) => onChange(e.target.value)}
-          className="h-9 rounded-lg border bg-background px-3 text-sm font-medium outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+          className="h-8 rounded-lg border bg-background px-3 text-sm font-medium outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
         />
 
         <div className="h-6 w-px bg-border" />
 
-        <Button onClick={onCreate} size="sm">
+        <Button onClick={onCreate} size="sm" className="h-8">
           <Plus className="h-4 w-4" /> Add appointment
         </Button>
       </div>

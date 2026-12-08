@@ -31,9 +31,9 @@ export function AgendaSidePanel() {
 
   return (
     <aside className="flex h-full w-80 shrink-0 flex-col border-l bg-card">
-      <div className="flex items-center justify-between border-b px-3 py-2">
+      <div className="flex h-10 shrink-0 items-center justify-between border-b px-3">
         <span className="text-sm font-semibold">Side panel</span>
-        <Button variant="ghost" size="icon" onClick={() => setCollapsed(true)} aria-label="Collapse side panel">
+        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setCollapsed(true)} aria-label="Collapse side panel">
           <ChevronRight className="h-4 w-4" />
         </Button>
       </div>

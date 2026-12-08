@@ -72,16 +72,16 @@ export function PatientPage({ id, navigate }: Props) {
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
-      <div className="border-b bg-card px-4 py-3">
-        <div className="flex flex-wrap items-start gap-3">
-          <Button variant="ghost" size="icon" onClick={() => navigate("/patients")} aria-label="Back">
+      <div className="flex min-h-10 items-center border-b bg-card px-4">
+        <div className="flex flex-1 flex-wrap items-center gap-3">
+          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => navigate("/patients")} aria-label="Back">
             <ArrowLeft className="h-4 w-4" />
           </Button>
-          <div className="flex-1">
-            <h1 className="text-xl font-semibold tracking-tight">
+          <div className="flex flex-1 flex-wrap items-baseline gap-x-3 gap-y-1">
+            <h1 className="text-sm font-semibold">
               {patient.first_name} {patient.last_name}
             </h1>
-            <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
               {patient.date_of_birth && <span>{formatDate(patient.date_of_birth)}</span>}
               {patient.email && <span>{patient.email}</span>}
               {patient.phone && <span>{patient.phone}</span>}
@@ -96,11 +96,11 @@ export function PatientPage({ id, navigate }: Props) {
               )}
             </div>
           </div>
-          <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
+          <Button variant="outline" size="sm" className="h-8" onClick={() => setEditing(true)}>
             <Pencil className="h-4 w-4" />
             Edit
           </Button>
-          <Button variant="ghost" size="sm" onClick={deletePatient} className="text-destructive hover:bg-destructive/10 hover:text-destructive">
+          <Button variant="ghost" size="sm" onClick={deletePatient} className="h-8 text-destructive hover:bg-destructive/10 hover:text-destructive">
             <Trash2 className="h-4 w-4" />
             Delete
           </Button>

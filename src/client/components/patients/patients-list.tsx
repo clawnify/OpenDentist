@@ -44,18 +44,18 @@ export function PatientsList({ navigate }: { navigate: (to: string) => void }) {
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
-      <div className="flex flex-wrap items-center gap-3 border-b bg-card px-4 py-3">
-        <h1 className="text-lg font-semibold tracking-tight">Patients</h1>
+      <div className="flex min-h-10 flex-wrap items-center gap-3 border-b bg-card px-4">
+        <h1 className="text-sm font-semibold">Patients</h1>
         <div className="relative ml-auto w-full max-w-sm">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Search by name, email, phone…"
-            className="pl-9"
+            className="h-8 pl-9"
           />
         </div>
-        <Button onClick={() => setDialogOpen(true)} size="sm">
+        <Button onClick={() => setDialogOpen(true)} size="sm" className="h-8">
           <Plus className="h-4 w-4" />
           New patient
         </Button>

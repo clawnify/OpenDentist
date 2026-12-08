@@ -47,9 +47,11 @@ export function ReportsPage() {
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
-      <div className="border-b bg-card px-4 py-3">
-        <h1 className="text-lg font-semibold tracking-tight">Reports</h1>
-        <p className="text-xs text-muted-foreground">Practice KPIs · month-to-date</p>
+      <div className="flex h-10 shrink-0 items-center border-b bg-card px-4">
+        <div className="flex items-baseline gap-2">
+          <h1 className="text-sm font-semibold">Reports</h1>
+          <p className="text-xs text-muted-foreground">Practice KPIs · month-to-date</p>
+        </div>
       </div>
 
       <div className="flex-1 space-y-4 overflow-auto p-4">

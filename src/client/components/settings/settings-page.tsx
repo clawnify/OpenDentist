@@ -17,8 +17,8 @@ const ROLES: PractitionerRole[] = ["dentist", "hygienist", "assistant"];
 export function SettingsPage() {
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
-      <div className="border-b bg-card px-4 py-3">
-        <h1 className="text-lg font-semibold tracking-tight">Settings</h1>
+      <div className="flex h-10 shrink-0 items-center border-b bg-card px-4">
+        <h1 className="text-sm font-semibold">Settings</h1>
       </div>
       <div className="flex-1 overflow-auto p-4">
         <Tabs defaultValue="operatories">

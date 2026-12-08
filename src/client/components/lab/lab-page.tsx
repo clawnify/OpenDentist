@@ -82,8 +82,8 @@ export function LabPage({ navigate }: { navigate: (to: string) => void }) {
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
-      <div className="flex flex-wrap items-center gap-3 border-b bg-card px-4 py-3">
-        <h1 className="flex items-center gap-2 text-lg font-semibold tracking-tight">
+      <div className="flex min-h-10 flex-wrap items-center gap-3 border-b bg-card px-4">
+        <h1 className="flex items-center gap-2 text-sm font-semibold">
           <FlaskConical className="h-5 w-5" /> Lab cases
         </h1>
         <div className="ml-auto flex items-center gap-2">
@@ -95,14 +95,14 @@ export function LabPage({ navigate }: { navigate: (to: string) => void }) {
           )}
           <div className="w-44">
             <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as LabStatus | "all")}>
-              <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+              <SelectTrigger className="h-8"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All statuses</SelectItem>
                 {STATUSES.map((s) => <SelectItem key={s} value={s}>{labelFor(s)}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>
-          <Button onClick={() => setCreating(true)} size="sm">
+          <Button onClick={() => setCreating(true)} size="sm" className="h-8">
             <Plus className="h-4 w-4" /> New case
           </Button>
         </div>
