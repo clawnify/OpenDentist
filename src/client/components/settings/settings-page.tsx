@@ -3,6 +3,8 @@ import { Plus, Trash2, Pencil, Check, X, Clock } from "lucide-react";
 import { useApp } from "@/context";
 import { api } from "@/api";
 import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/ui/confirm-dialog";
+import { IconButton } from "@/components/ui/icon-button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -17,12 +19,12 @@ const ROLES: PractitionerRole[] = ["dentist", "hygienist", "assistant"];
 export function SettingsPage() {
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
-      <div className="border-b bg-card px-4 py-3">
-        <h1 className="text-lg font-semibold tracking-tight">Settings</h1>
+      <div className="flex min-h-10 shrink-0 items-center border-b bg-background px-4">
+        <h1 className="text-sm font-semibold">Settings</h1>
       </div>
-      <div className="flex-1 overflow-auto p-4">
-        <Tabs defaultValue="operatories">
-          <TabsList>
+      <div className="flex-1 overflow-auto">
+        <Tabs defaultValue="operatories" className="mx-auto w-full max-w-[1280px] p-4 md:p-6">
+          <TabsList className="max-w-full justify-start overflow-x-auto overflow-y-hidden [scrollbar-width:none]">
             <TabsTrigger value="operatories">Operatories</TabsTrigger>
             <TabsTrigger value="practitioners">Practitioners</TabsTrigger>
             <TabsTrigger value="treatments">Treatment types</TabsTrigger>
@@ -93,7 +95,7 @@ function HoursTab() {
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <Clock className="h-4 w-4" />
+          <Clock className="h-4 w-4 text-muted-foreground" />
           Working hours
         </CardTitle>
         <p className="text-sm text-muted-foreground">
@@ -118,12 +120,14 @@ function HoursTab() {
               </SelectContent>
             </Select>
           </FieldGroup>
-          <Button type="submit" disabled={busy}>
+          <Button type="submit" disabled={busy} size="lg">
             {busy ? "Saving…" : "Save"}
           </Button>
         </form>
         {savedAt && (
-          <p className="mt-3 text-xs text-emerald-700">Saved. The agenda will reflect the new hours immediately.</p>
+          <p role="status" className="mt-3 flex items-center gap-1.5 text-[0.8125rem] text-success">
+            <Check className="h-4 w-4" /> Saved. The agenda shows the new hours now.
+          </p>
         )}
       </CardContent>
     </Card>
@@ -146,6 +150,7 @@ function parseHHMM(s: string): number {
 
 function OperatoriesTab() {
   const app = useApp();
+  const ask = useConfirm();
   const [name, setName] = useState("");
   const [color, setColor] = useState<string>("sky");
   const [busy, setBusy] = useState(false);
@@ -184,7 +189,11 @@ function OperatoriesTab() {
   }
 
   async function remove(id: number) {
-    if (!confirm("Delete this operatory? Existing appointments in it will be deleted too.")) return;
+    const op = app.operatories.find((o) => o.id === id);
+    if (!(await ask({
+      title: `Delete ${op ? op.name : "this operatory"}?`,
+      description: "Every appointment booked in it is deleted too.",
+    }))) return;
     try {
       await api("DELETE", `/api/operatories/${id}`);
       app.refreshLookups();
@@ -199,38 +208,38 @@ function OperatoriesTab() {
         <CardTitle>Operatories</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
-        <form onSubmit={add} className="grid items-end gap-2 rounded-md border bg-muted/30 p-3 sm:grid-cols-[2fr_1fr_auto]">
+        <form onSubmit={add} className="grid items-end gap-2 rounded-md bg-secondary p-3 sm:grid-cols-[2fr_1fr_auto]">
           <FieldGroup label="Name">
             <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Op 4" required />
           </FieldGroup>
           <FieldGroup label="Color">
             <ColorSelect value={color} onChange={setColor} />
           </FieldGroup>
-          <Button type="submit" disabled={busy}>
-            <Plus className="h-4 w-4" /> Add
+          <Button type="submit" disabled={busy} size="lg">
+            <Plus /> Add
           </Button>
         </form>
 
-        <div className="overflow-hidden rounded-md border">
-          <table className="w-full text-sm">
+        <div className="overflow-x-auto">
+          <table className="w-full text-[0.8125rem]">
             <thead>
-              <tr className="border-b bg-muted/40 text-left text-xs uppercase tracking-wider text-muted-foreground">
-                <th className="px-3 py-2 font-semibold">Name</th>
-                <th className="px-3 py-2 font-semibold">Color</th>
-                <th className="px-3 py-2"></th>
+              <tr className="border-b text-left text-muted-foreground">
+                <th className="h-8 px-3 font-medium first:pl-0 last:pr-0">Name</th>
+                <th className="h-8 px-3 font-medium first:pl-0 last:pr-0">Color</th>
+                <th className="h-8 px-3 last:pr-0"></th>
               </tr>
             </thead>
             <tbody>
               {app.operatories.length === 0 ? (
-                <tr><td colSpan={3} className="px-3 py-8 text-center text-muted-foreground">No operatories yet.</td></tr>
+                <tr><td colSpan={3} className="px-3 py-8 text-center text-sm text-muted-foreground">No operatories yet. Add the first chair above; the agenda gets a column for each.</td></tr>
               ) : app.operatories.map((o) => {
                 const palette = colorClasses(o.color);
                 const editing = editingId === o.id;
                 return (
-                  <tr key={o.id} className="border-b last:border-0">
-                    <td className="px-3 py-2">
+                  <tr key={o.id} className="border-b border-rule last:border-0">
+                    <td className="h-9 px-3 py-1 first:pl-0 last:pr-0">
                       {editing ? (
-                        <Input value={editName} onChange={(e) => setEditName(e.target.value)} className="h-8" />
+                        <Input value={editName} onChange={(e) => setEditName(e.target.value)} />
                       ) : (
                         <div className="flex items-center gap-2">
                           <span className={cn("inline-block h-2 w-2 rounded-full", palette.dot)} />
@@ -238,23 +247,23 @@ function OperatoriesTab() {
                         </div>
                       )}
                     </td>
-                    <td className="px-3 py-2">
+                    <td className="h-9 px-3 py-1 first:pl-0 last:pr-0">
                       {editing ? (
                         <ColorSelect value={editColor} onChange={setEditColor} />
                       ) : (
                         <span className="capitalize text-muted-foreground">{o.color}</span>
                       )}
                     </td>
-                    <td className="px-3 py-2 text-right">
+                    <td className="h-9 px-3 py-1 first:pl-0 last:pr-0 text-right">
                       {editing ? (
-                        <div className="flex justify-end gap-1">
-                          <Button size="icon" variant="ghost" onClick={() => save(o.id)}><Check className="h-4 w-4 text-emerald-600" /></Button>
-                          <Button size="icon" variant="ghost" onClick={() => setEditingId(null)}><X className="h-4 w-4" /></Button>
+                        <div className="flex justify-end gap-0.5">
+                          <IconButton label="Save" onClick={() => save(o.id)}><Check /></IconButton>
+                          <IconButton label="Cancel" onClick={() => setEditingId(null)}><X /></IconButton>
                         </div>
                       ) : (
-                        <div className="flex justify-end gap-1">
-                          <Button size="icon" variant="ghost" onClick={() => { setEditingId(o.id); setEditName(o.name); setEditColor(o.color); }}><Pencil className="h-4 w-4" /></Button>
-                          <Button size="icon" variant="ghost" onClick={() => remove(o.id)}><Trash2 className="h-4 w-4 text-muted-foreground" /></Button>
+                        <div className="flex justify-end gap-0.5">
+                          <IconButton label="Edit operatory" onClick={() => { setEditingId(o.id); setEditName(o.name); setEditColor(o.color); }}><Pencil /></IconButton>
+                          <IconButton label="Delete operatory" onClick={() => remove(o.id)}><Trash2 /></IconButton>
                         </div>
                       )}
                     </td>
@@ -273,6 +282,7 @@ function OperatoriesTab() {
 
 function PractitionersTab() {
   const app = useApp();
+  const ask = useConfirm();
   const [name, setName] = useState("");
   const [role, setRole] = useState<PractitionerRole>("dentist");
   const [color, setColor] = useState("teal");
@@ -310,7 +320,11 @@ function PractitionersTab() {
   }
 
   async function remove(id: number) {
-    if (!confirm("Delete this practitioner?")) return;
+    const pr = app.practitioners.find((p) => p.id === id);
+    if (!(await ask({
+      title: `Delete ${pr ? pr.name : "this practitioner"}?`,
+      description: "Their appointments and notes stay, without a practitioner.",
+    }))) return;
     try {
       await api("DELETE", `/api/practitioners/${id}`);
       app.refreshLookups();
@@ -325,7 +339,7 @@ function PractitionersTab() {
         <CardTitle>Practitioners</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
-        <form onSubmit={add} className="grid items-end gap-2 rounded-md border bg-muted/30 p-3 sm:grid-cols-[2fr_1fr_1fr_auto]">
+        <form onSubmit={add} className="grid items-end gap-2 rounded-md bg-secondary p-3 sm:grid-cols-[2fr_1fr_1fr_auto]">
           <FieldGroup label="Name">
             <Input value={name} onChange={(e) => setName(e.target.value)} required />
           </FieldGroup>
@@ -340,32 +354,32 @@ function PractitionersTab() {
           <FieldGroup label="Color">
             <ColorSelect value={color} onChange={setColor} />
           </FieldGroup>
-          <Button type="submit" disabled={busy}>
-            <Plus className="h-4 w-4" /> Add
+          <Button type="submit" disabled={busy} size="lg">
+            <Plus /> Add
           </Button>
         </form>
 
-        <div className="overflow-hidden rounded-md border">
-          <table className="w-full text-sm">
+        <div className="overflow-x-auto">
+          <table className="w-full text-[0.8125rem]">
             <thead>
-              <tr className="border-b bg-muted/40 text-left text-xs uppercase tracking-wider text-muted-foreground">
-                <th className="px-3 py-2 font-semibold">Name</th>
-                <th className="px-3 py-2 font-semibold">Role</th>
-                <th className="px-3 py-2 font-semibold">Color</th>
-                <th className="px-3 py-2"></th>
+              <tr className="border-b text-left text-muted-foreground">
+                <th className="h-8 px-3 font-medium first:pl-0 last:pr-0">Name</th>
+                <th className="h-8 px-3 font-medium first:pl-0 last:pr-0">Role</th>
+                <th className="h-8 px-3 font-medium first:pl-0 last:pr-0">Color</th>
+                <th className="h-8 px-3 last:pr-0"></th>
               </tr>
             </thead>
             <tbody>
               {app.practitioners.length === 0 ? (
-                <tr><td colSpan={4} className="px-3 py-8 text-center text-muted-foreground">No practitioners yet.</td></tr>
+                <tr><td colSpan={4} className="px-3 py-8 text-center text-sm text-muted-foreground">No practitioners yet. Add a dentist or hygienist above.</td></tr>
               ) : app.practitioners.map((p) => {
                 const palette = colorClasses(p.color);
                 const editing = editingId === p.id;
                 return (
-                  <tr key={p.id} className="border-b last:border-0">
-                    <td className="px-3 py-2">
+                  <tr key={p.id} className="border-b border-rule last:border-0">
+                    <td className="h-9 px-3 py-1 first:pl-0 last:pr-0">
                       {editing ? (
-                        <Input value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} className="h-8" />
+                        <Input value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} />
                       ) : (
                         <div className="flex items-center gap-2">
                           <span className={cn("inline-block h-2 w-2 rounded-full", palette.dot)} />
@@ -373,27 +387,27 @@ function PractitionersTab() {
                         </div>
                       )}
                     </td>
-                    <td className="px-3 py-2 capitalize">
+                    <td className="h-9 px-3 py-1 first:pl-0 last:pr-0 capitalize">
                       {editing ? (
                         <Select value={edit.role} onValueChange={(v) => setEdit({ ...edit, role: v as PractitionerRole })}>
-                          <SelectTrigger className="h-8"><SelectValue /></SelectTrigger>
+                          <SelectTrigger><SelectValue /></SelectTrigger>
                           <SelectContent>{ROLES.map((r) => <SelectItem key={r} value={r}>{capitalize(r)}</SelectItem>)}</SelectContent>
                         </Select>
                       ) : p.role}
                     </td>
-                    <td className="px-3 py-2">
+                    <td className="h-9 px-3 py-1 first:pl-0 last:pr-0">
                       {editing ? <ColorSelect value={edit.color} onChange={(c) => setEdit({ ...edit, color: c })} /> : <span className="capitalize text-muted-foreground">{p.color}</span>}
                     </td>
-                    <td className="px-3 py-2 text-right">
+                    <td className="h-9 px-3 py-1 first:pl-0 last:pr-0 text-right">
                       {editing ? (
-                        <div className="flex justify-end gap-1">
-                          <Button size="icon" variant="ghost" onClick={() => save(p.id)}><Check className="h-4 w-4 text-emerald-600" /></Button>
-                          <Button size="icon" variant="ghost" onClick={() => setEditingId(null)}><X className="h-4 w-4" /></Button>
+                        <div className="flex justify-end gap-0.5">
+                          <IconButton label="Save" onClick={() => save(p.id)}><Check /></IconButton>
+                          <IconButton label="Cancel" onClick={() => setEditingId(null)}><X /></IconButton>
                         </div>
                       ) : (
-                        <div className="flex justify-end gap-1">
-                          <Button size="icon" variant="ghost" onClick={() => { setEditingId(p.id); setEdit({ name: p.name, role: p.role, color: p.color }); }}><Pencil className="h-4 w-4" /></Button>
-                          <Button size="icon" variant="ghost" onClick={() => remove(p.id)}><Trash2 className="h-4 w-4 text-muted-foreground" /></Button>
+                        <div className="flex justify-end gap-0.5">
+                          <IconButton label="Edit practitioner" onClick={() => { setEditingId(p.id); setEdit({ name: p.name, role: p.role, color: p.color }); }}><Pencil /></IconButton>
+                          <IconButton label="Delete practitioner" onClick={() => remove(p.id)}><Trash2 /></IconButton>
                         </div>
                       )}
                     </td>
@@ -412,6 +426,7 @@ function PractitionersTab() {
 
 function TreatmentTypesTab() {
   const app = useApp();
+  const ask = useConfirm();
   const [code, setCode] = useState("");
   const [name, setName] = useState("");
   const [duration, setDuration] = useState("30");
@@ -445,7 +460,11 @@ function TreatmentTypesTab() {
   }
 
   async function remove(id: number) {
-    if (!confirm("Delete this treatment type?")) return;
+    const tt = app.treatmentTypes.find((t) => t.id === id);
+    if (!(await ask({
+      title: `Delete ${tt ? `${tt.code} · ${tt.name}` : "this treatment type"}?`,
+      description: "It can no longer be booked or planned; existing appointments keep their times.",
+    }))) return;
     try {
       await api("DELETE", `/api/treatment-types/${id}`);
       app.refreshLookups();
@@ -460,46 +479,46 @@ function TreatmentTypesTab() {
         <CardTitle>Treatment types</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
-        <form onSubmit={add} className="grid items-end gap-2 rounded-md border bg-muted/30 p-3 sm:grid-cols-[1fr_2fr_1fr_1fr_1fr_auto]">
+        <form onSubmit={add} className="grid items-end gap-2 rounded-md bg-secondary p-3 sm:grid-cols-[1fr_2fr_1fr_1fr_1fr_auto]">
           <FieldGroup label="Code"><Input value={code} onChange={(e) => setCode(e.target.value)} placeholder="EXAM" required /></FieldGroup>
           <FieldGroup label="Name"><Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Exam & Cleaning" required /></FieldGroup>
           <FieldGroup label="Duration (min)"><Input type="number" min="5" value={duration} onChange={(e) => setDuration(e.target.value)} /></FieldGroup>
           <FieldGroup label="Default fee"><Input type="number" step="0.01" min="0" value={fee} onChange={(e) => setFee(e.target.value)} /></FieldGroup>
           <FieldGroup label="Color"><ColorSelect value={color} onChange={setColor} /></FieldGroup>
-          <Button type="submit" disabled={busy}><Plus className="h-4 w-4" /> Add</Button>
+          <Button type="submit" disabled={busy} size="lg"><Plus /> Add</Button>
         </form>
 
-        <div className="overflow-hidden rounded-md border">
-          <table className="w-full text-sm">
+        <div className="overflow-x-auto">
+          <table className="w-full text-[0.8125rem]">
             <thead>
-              <tr className="border-b bg-muted/40 text-left text-xs uppercase tracking-wider text-muted-foreground">
-                <th className="px-3 py-2 font-semibold">Code</th>
-                <th className="px-3 py-2 font-semibold">Name</th>
-                <th className="px-3 py-2 text-right font-semibold">Duration</th>
-                <th className="px-3 py-2 text-right font-semibold">Default fee</th>
-                <th className="px-3 py-2 font-semibold">Color</th>
-                <th className="px-3 py-2"></th>
+              <tr className="border-b text-left text-muted-foreground">
+                <th className="h-8 px-3 font-medium first:pl-0 last:pr-0">Code</th>
+                <th className="h-8 px-3 font-medium first:pl-0 last:pr-0">Name</th>
+                <th className="h-8 px-3 font-medium first:pl-0 last:pr-0 text-right">Duration</th>
+                <th className="h-8 px-3 font-medium first:pl-0 last:pr-0 text-right">Default fee</th>
+                <th className="h-8 px-3 font-medium first:pl-0 last:pr-0">Color</th>
+                <th className="h-8 px-3 last:pr-0"></th>
               </tr>
             </thead>
             <tbody>
               {app.treatmentTypes.length === 0 ? (
-                <tr><td colSpan={6} className="px-3 py-8 text-center text-muted-foreground">No treatment types yet.</td></tr>
+                <tr><td colSpan={6} className="px-3 py-8 text-center text-sm text-muted-foreground">No treatment types yet. Add one above to book it.</td></tr>
               ) : app.treatmentTypes.map((t) => {
                 const palette = colorClasses(t.color);
                 return (
-                  <tr key={t.id} className="border-b last:border-0">
-                    <td className="px-3 py-2 font-mono text-xs">{t.code}</td>
-                    <td className="px-3 py-2 font-medium">{t.name}</td>
-                    <td className="px-3 py-2 text-right tabular-nums text-muted-foreground">{t.duration_minutes} min</td>
-                    <td className="px-3 py-2 text-right tabular-nums">${t.default_fee.toFixed(2)}</td>
-                    <td className="px-3 py-2">
+                  <tr key={t.id} className="border-b border-rule last:border-0">
+                    <td className="h-9 px-3 py-1 first:pl-0 last:pr-0 font-mono">{t.code}</td>
+                    <td className="h-9 px-3 py-1 first:pl-0 last:pr-0 font-medium">{t.name}</td>
+                    <td className="h-9 px-3 py-1 first:pl-0 last:pr-0 text-right tabular-nums text-muted-foreground">{t.duration_minutes} min</td>
+                    <td className="h-9 px-3 py-1 first:pl-0 last:pr-0 text-right tabular-nums">${t.default_fee.toFixed(2)}</td>
+                    <td className="h-9 px-3 py-1 first:pl-0 last:pr-0">
                       <div className="flex items-center gap-2">
                         <span className={cn("inline-block h-2 w-2 rounded-full", palette.dot)} />
                         <span className="capitalize text-muted-foreground">{t.color}</span>
                       </div>
                     </td>
-                    <td className="px-3 py-2 text-right">
-                      <Button size="icon" variant="ghost" onClick={() => remove(t.id)}><Trash2 className="h-4 w-4 text-muted-foreground" /></Button>
+                    <td className="h-9 px-3 py-1 first:pl-0 last:pr-0 text-right">
+                      <IconButton label="Delete treatment type" onClick={() => remove(t.id)}><Trash2 /></IconButton>
                     </td>
                   </tr>
                 );
@@ -516,8 +535,8 @@ function TreatmentTypesTab() {
 
 function FieldGroup({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="space-y-1.5">
-      <Label className="text-xs">{label}</Label>
+    <div className="grid gap-1.5">
+      <Label>{label}</Label>
       {children}
     </div>
   );

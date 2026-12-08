@@ -29,10 +29,10 @@ export function AppointmentCard({ appointment, onClick, topPx, heightPx }: Props
         type="button"
         onClick={onClick}
         style={{ top: topPx, height: heightPx }}
-        className="absolute inset-x-1.5 flex items-center justify-center gap-2 rounded-lg bg-muted/40 text-[11px] font-medium uppercase tracking-wider text-muted-foreground transition-colors hover:bg-muted/70"
+        className="absolute inset-x-1.5 flex items-center justify-center gap-2 rounded-sm bg-secondary text-xs font-medium text-muted-foreground transition-colors hover:bg-accent"
       >
         <Icon className="h-3.5 w-3.5" />
-        {appointment.title || appointment.kind}
+        {appointment.title || appointment.kind.charAt(0).toUpperCase() + appointment.kind.slice(1)}
       </button>
     );
   }
@@ -52,17 +52,21 @@ export function AppointmentCard({ appointment, onClick, topPx, heightPx }: Props
       onClick={onClick}
       style={{ top: topPx, height: heightPx }}
       className={cn(
-        "absolute inset-x-1.5 flex flex-col items-start overflow-hidden rounded-lg px-3 py-2 text-left transition-all hover:shadow-md focus-visible:outline-none focus-visible:ring-2",
-        palette.bg,
-        palette.text,
+        "absolute inset-x-1.5 flex flex-col items-start overflow-hidden rounded-sm py-1.5 pl-3.5 pr-2.5 text-left transition-[filter] hover:brightness-[0.97] focus-visible:outline-none focus-visible:ring-2",
+        // A finished or cancelled visit goes quiet on the sunken fill rather than
+        // fading, so its text keeps AA contrast; the bar still names the treatment.
+        appointment.status === "completed" || appointment.status === "cancelled"
+          ? "bg-secondary text-muted-foreground"
+          : [palette.bg, palette.text],
         palette.ring,
-        appointment.status === "completed" && "opacity-70",
-        appointment.status === "cancelled" && "opacity-50 line-through",
+        appointment.status === "cancelled" && "line-through",
       )}
-      title={`${patientName} · ${appointment.treatment_name ?? ""}`}
+      aria-label={`${patientName} · ${appointment.treatment_name ?? ""}`}
     >
+      {/* The treatment's category bar (DESIGN.md signature 5). */}
+      <span aria-hidden className={cn("absolute inset-y-1.5 left-1 w-[3px] rounded-full", palette.dot)} />
       {!isVeryCompact && (
-        <span className={cn("text-[11px] font-medium tabular-nums opacity-80")}>
+        <span className="text-xs font-medium tabular-nums">
           {timeLabel(appointment.start_time)}
         </span>
       )}
@@ -70,7 +74,7 @@ export function AppointmentCard({ appointment, onClick, topPx, heightPx }: Props
         {patientName}
       </span>
       {!isCompact && appointment.treatment_name && (
-        <span className="mt-0.5 truncate text-[11px] opacity-70">
+        <span className="mt-0.5 max-w-full truncate text-xs">
           {appointment.treatment_name}
         </span>
       )}

@@ -27,10 +27,10 @@ export function PatientOverview({ patient }: { patient: Patient }) {
             ) : "—"}
           </Detail>
           <Detail icon={Mail} label="Email">
-            {patient.email ? <a href={`mailto:${patient.email}`} className="text-primary hover:underline">{patient.email}</a> : "—"}
+            {patient.email ? <a href={`mailto:${patient.email}`} className="underline decoration-border underline-offset-2 hover:decoration-foreground">{patient.email}</a> : "—"}
           </Detail>
           <Detail icon={Phone} label="Phone">
-            {patient.phone ? <a href={`tel:${patient.phone}`} className="text-primary hover:underline">{patient.phone}</a> : "—"}
+            {patient.phone ? <a href={`tel:${patient.phone}`} className="underline decoration-border underline-offset-2 hover:decoration-foreground">{patient.phone}</a> : "—"}
           </Detail>
           <Detail icon={MapPin} label="Address">
             {patient.address || "—"}
@@ -41,7 +41,7 @@ export function PatientOverview({ patient }: { patient: Patient }) {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <AlertTriangle className="h-4 w-4 text-amber-600" />
+            <AlertTriangle className="h-4 w-4 text-warning" />
             Medical alerts
           </CardTitle>
         </CardHeader>
@@ -51,7 +51,7 @@ export function PatientOverview({ patient }: { patient: Patient }) {
           ) : (
             <div className="flex flex-wrap gap-2">
               {alerts.map((a) => (
-                <Badge key={a} variant="outline" className="border-amber-300 bg-amber-50 text-amber-900">
+                <Badge key={a} variant="warning">
                   {a}
                 </Badge>
               ))}
@@ -79,11 +79,11 @@ export function PatientOverview({ patient }: { patient: Patient }) {
 function Detail({ icon: Icon, label, children }: { icon: typeof Mail; label: string; children: React.ReactNode }) {
   return (
     <div>
-      <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+      <div className="flex items-center gap-1.5 text-[0.8125rem] font-medium text-muted-foreground">
         <Icon className="h-3.5 w-3.5" />
         {label}
       </div>
-      <div className="mt-1 text-sm">{children}</div>
+      <div className="mt-1 text-[0.9375rem]">{children}</div>
     </div>
   );
 }

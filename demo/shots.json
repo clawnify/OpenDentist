@@ -23,7 +23,7 @@
       "name": "reports",
       "caption": "Practice reports: today's and this week's appointments, outcomes, aged receivables, top treatments and where patients come from.",
       "steps": [
-        { "click": { "text": "Reports", "selector": "button" } }
+        { "click": { "text": "Reports", "selector": "a" } }
       ]
     },
     {

@@ -1,11 +1,15 @@
 import { useEffect, useState } from "react";
 import { useApp } from "@/context";
-import { toIsoDate } from "@/lib/utils";
+import { cn, toIsoDate } from "@/lib/utils";
 import type { Appointment } from "@/types";
 import { DayToolbar } from "./day-toolbar";
 import { DayGrid } from "./day-grid";
 import { AppointmentDialog } from "./appointment-dialog";
 import { AgendaSidePanel } from "./side-panel";
+
+// A phone shows one pane at a time: the side panel starts folded there, and
+// while it is open it takes the screen instead of squeezing the day grid.
+const isPhone = () => typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches;
 
 export function AgendaPage() {
   const app = useApp();
@@ -13,6 +17,7 @@ export function AgendaPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Appointment | null>(null);
   const [defaults, setDefaults] = useState<{ operatoryId: number; minutesFromMidnight: number } | undefined>();
+  const [panelOpen, setPanelOpen] = useState(() => !isPhone());
 
   // Reload appointments whenever the day or operatory list changes.
   useEffect(() => {
@@ -37,8 +42,8 @@ export function AgendaPage() {
   }
 
   return (
-    <div className="flex flex-1 overflow-hidden">
-      <div className="flex flex-1 flex-col overflow-hidden">
+    <div className="flex min-h-0 flex-1 overflow-hidden">
+      <div className={cn("flex min-w-0 flex-1 flex-col overflow-hidden", panelOpen && "hidden md:flex")}>
         <DayToolbar date={date} onChange={setDate} onCreate={() => openCreate()} />
         <DayGrid
           date={date}
@@ -48,7 +53,7 @@ export function AgendaPage() {
           onAppointmentClick={openEdit}
         />
       </div>
-      <AgendaSidePanel />
+      <AgendaSidePanel open={panelOpen} onOpenChange={setPanelOpen} />
       <AppointmentDialog
         open={dialogOpen}
         onOpenChange={setDialogOpen}

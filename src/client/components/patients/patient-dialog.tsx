@@ -125,7 +125,7 @@ export function PatientDialog({ open, onOpenChange, patient, onSaved }: Props) {
             <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} />
           </Field>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>
+            <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={saving}>
               Cancel
             </Button>
             <Button type="submit" disabled={saving}>
@@ -140,7 +140,7 @@ export function PatientDialog({ open, onOpenChange, patient, onSaved }: Props) {
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="space-y-1.5">
+    <div className="grid gap-1.5">
       <Label>{label}</Label>
       {children}
     </div>
