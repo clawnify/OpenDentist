@@ -1,6 +1,15 @@
 {
   "shots": [
     {
+      "name": "tooth-chart-findings",
+      "caption": "A patient's chart after an exam: caries recorded on 36 and 47, in FDI numbering.",
+      "path": "/patients/1",
+      "page": { "width": 1440, "height": 1600 },
+      "steps": [
+        { "click": { "text": "Tooth Chart", "selector": "[role=tab]" } }
+      ]
+    },
+    {
       "name": "tooth-chart",
       "caption": "Chart a patient's teeth in FDI numbering: caries, restorations, crowns, endo, implants and missing teeth.",
       "path": "/patients/1",
