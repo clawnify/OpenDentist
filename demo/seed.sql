@@ -24,8 +24,8 @@ INSERT INTO appointments (operatory_id, start_time, end_time, kind, title, statu
 -- filling accepted and the other left for later, a dated note and a part-paid
 -- invoice. Teeth 36 and 47, so the tooth chart shot can still mark 16 and 26.
 INSERT INTO tooth_conditions (patient_id, tooth, surface, condition, recorded_at) VALUES
- (1, '36', 'O', 'caries', date('now') || ' 09:20:00'),
- (1, '47', 'O', 'caries', date('now') || ' 09:22:00');
+ (1, '36', NULL, 'caries', date('now') || ' 09:20:00'),
+ (1, '47', NULL, 'caries', date('now') || ' 09:22:00');
 INSERT INTO treatment_plan_items (patient_id, treatment_type_id, tooth, surface, fee, status, notes, sort_order) VALUES
  (1, 1, NULL, NULL, 120, 'completed', 'This morning''s visit.', 0),
  (1, 3, '36', 'O', 220, 'accepted', 'Booked for next visit.', 1),
