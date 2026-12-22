@@ -10,6 +10,22 @@
       ]
     },
     {
+      "name": "treatment-plan",
+      "caption": "The treatment plan after the exam: one filling accepted, the other still planned, with totals by status.",
+      "path": "/patients/1",
+      "steps": [
+        { "click": { "text": "Treatment Plan", "selector": "[role=tab]" } }
+      ]
+    },
+    {
+      "name": "billing",
+      "caption": "Billing on the patient's record: what was billed, what was paid and the balance still open.",
+      "path": "/patients/1",
+      "steps": [
+        { "click": { "text": "Billing", "selector": "[role=tab]" } }
+      ]
+    },
+    {
       "name": "tooth-chart",
       "caption": "Chart a patient's teeth in FDI numbering: caries, restorations, crowns, endo, implants and missing teeth.",
       "path": "/patients/1",
